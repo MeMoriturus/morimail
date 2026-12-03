@@ -55,12 +55,12 @@ public class ReadActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.BG);
 
-        // ---- 头部：主题 / 元信息 / 附件 / 显示切换（不滚动） ----
+        // ---- Header: subject / meta / attachments / view toggle (fixed) ----
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
         header.setPadding(pad, pad, pad, Ui.dp(this, 6));
 
-        subjectView = Ui.label(this, "正在打开…", 21, Ui.TEXT, true);
+        subjectView = Ui.label(this, "Opening…", 21, Ui.TEXT, true);
         header.addView(subjectView);
 
         metaView = Ui.label(this, "", 14, Ui.MUTED, false);
@@ -81,13 +81,13 @@ public class ReadActivity extends Activity {
         tP.topMargin = Ui.dp(this, 12);
         toggleBox.setVisibility(View.GONE);
 
-        htmlBtn = Ui.softButton(this, "网页版");
+        htmlBtn = Ui.softButton(this, "HTML");
         htmlBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { showHtml(); }
         });
         toggleBox.addView(htmlBtn, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        plainBtn = Ui.softButton(this, "纯文字");
+        plainBtn = Ui.softButton(this, "Plain text");
         LinearLayout.LayoutParams pP = new LinearLayout.LayoutParams(0, -2, 1f);
         pP.leftMargin = Ui.dp(this, 8);
         plainBtn.setOnClickListener(new View.OnClickListener() {
@@ -95,7 +95,7 @@ public class ReadActivity extends Activity {
         });
         toggleBox.addView(plainBtn, pP);
 
-        imgBtn = Ui.softButton(this, "显示外图");
+        imgBtn = Ui.softButton(this, "Load images");
         LinearLayout.LayoutParams iP = new LinearLayout.LayoutParams(0, -2, 1f);
         iP.leftMargin = Ui.dp(this, 8);
         imgBtn.setOnClickListener(new View.OnClickListener() {
@@ -106,7 +106,7 @@ public class ReadActivity extends Activity {
         header.addView(toggleBox, tP);
         root.addView(header);
 
-        // ---- 纯文字正文（自己滚动） ----
+        // ---- Plain-text body (scrolls) ----
         bodyScroll = new ScrollView(this);
         bodyView = Ui.label(this, "", 16, Ui.TEXT, false);
         bodyView.setTextIsSelectable(true);
@@ -114,7 +114,7 @@ public class ReadActivity extends Activity {
         bodyScroll.addView(bodyView);
         root.addView(bodyScroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        // ---- HTML 正文（WebView，自己滚动） ----
+        // ---- HTML body (WebView, scrolls) ----
         htmlView = new WebView(this);
         htmlView.setBackgroundColor(Ui.BG);
         htmlView.setVisibility(View.GONE);
@@ -124,7 +124,7 @@ public class ReadActivity extends Activity {
         ws.setAllowFileAccess(false);
         ws.setAllowContentAccess(false);
         ws.setLoadsImagesAutomatically(true);
-        // 外部图片默认不加载（防追踪像素，也省流量）；内嵌图片是 data URI，不受影响
+        // Remote images off by default (tracking pixels, bandwidth); inline data-URI images unaffected
         ws.setBlockNetworkImage(true);
         ws.setBuiltInZoomControls(true);
         ws.setDisplayZoomControls(false);
@@ -143,18 +143,18 @@ public class ReadActivity extends Activity {
         });
         root.addView(htmlView, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        // ---- 底部按钮 ----
+        // ---- Bottom actions ----
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setPadding(pad, Ui.dp(this, 10), pad, Ui.dp(this, 6));
 
-        Button replyBtn = Ui.accentButton(this, "回复");
+        Button replyBtn = Ui.accentButton(this, "Reply");
         replyBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { if (detail != null) compose(true); }
         });
         bar.addView(replyBtn, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        Button fwdBtn = Ui.softButton(this, "转发");
+        Button fwdBtn = Ui.softButton(this, "Forward");
         LinearLayout.LayoutParams fP = new LinearLayout.LayoutParams(0, -2, 1f);
         fP.leftMargin = Ui.dp(this, 8);
         bar.addView(fwdBtn, fP);
@@ -162,7 +162,7 @@ public class ReadActivity extends Activity {
             public void onClick(View v) { if (detail != null) compose(false); }
         });
 
-        starBtn = Ui.softButton(this, "☆ 星标");
+        starBtn = Ui.softButton(this, "☆ Star");
         LinearLayout.LayoutParams stP = new LinearLayout.LayoutParams(0, -2, 1f);
         stP.leftMargin = Ui.dp(this, 8);
         bar.addView(starBtn, stP);
@@ -175,13 +175,13 @@ public class ReadActivity extends Activity {
         bar2.setOrientation(LinearLayout.HORIZONTAL);
         bar2.setPadding(pad, 0, pad, Ui.dp(this, 14));
 
-        Button unreadBtn = Ui.softButton(this, "标为未读");
+        Button unreadBtn = Ui.softButton(this, "Mark as unread");
         unreadBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { markUnread(); }
         });
         bar2.addView(unreadBtn, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        Button delBtn = Ui.softButton(this, "删除");
+        Button delBtn = Ui.softButton(this, "Delete");
         LinearLayout.LayoutParams dP = new LinearLayout.LayoutParams(0, -2, 1f);
         dP.leftMargin = Ui.dp(this, 8);
         bar2.addView(delBtn, dP);
@@ -202,10 +202,10 @@ public class ReadActivity extends Activity {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u)));
             } catch (Exception e) {
-                Toast.makeText(this, "没有能打开这个链接的 App 呢", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "No app can open this link", Toast.LENGTH_SHORT).show();
             }
         }
-        // 其余协议一律拦下，不在 WebView 里直接跳
+        // Block all other schemes; never navigate inside the WebView
         return true;
     }
 
@@ -214,8 +214,8 @@ public class ReadActivity extends Activity {
         showingHtml = true;
         htmlView.setVisibility(View.VISIBLE);
         bodyScroll.setVisibility(View.GONE);
-        htmlBtn.setText("● 网页版");
-        plainBtn.setText("纯文字");
+        htmlBtn.setText("● HTML");
+        plainBtn.setText("Plain text");
         imgBtn.setVisibility(remoteImages ? View.GONE : View.VISIBLE);
     }
 
@@ -223,8 +223,8 @@ public class ReadActivity extends Activity {
         showingHtml = false;
         htmlView.setVisibility(View.GONE);
         bodyScroll.setVisibility(View.VISIBLE);
-        htmlBtn.setText("网页版");
-        plainBtn.setText("● 纯文字");
+        htmlBtn.setText("HTML");
+        plainBtn.setText("● Plain text");
         imgBtn.setVisibility(View.GONE);
     }
 
@@ -233,10 +233,10 @@ public class ReadActivity extends Activity {
         htmlView.getSettings().setBlockNetworkImage(false);
         imgBtn.setVisibility(View.GONE);
         htmlView.reload();
-        Toast.makeText(this, "外部图片加载中…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Loading remote images…", Toast.LENGTH_SHORT).show();
     }
 
-    /** 给邮件 HTML 套上手机友好的样式；本身是完整文档的就把样式插进它的 head。 */
+    /** Wrap mail HTML with phone-friendly CSS; insert into head for full documents. */
     static String wrapHtml(String html) {
         String css = "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
                 + "<style>"
@@ -278,10 +278,10 @@ public class ReadActivity extends Activity {
                 detail = d;
                 subjectView.setText(d.subject);
                 String date = d.date == null ? "" :
-                        new SimpleDateFormat("yyyy年M月d日 HH:mm", Locale.getDefault()).format(d.date);
-                metaView.setText("来自：" + d.from + "\n收件人：" + d.to + "\n时间：" + date);
-                bodyView.setText(d.body == null || d.body.trim().length() == 0 ? "(这封信没有正文)" : d.body);
-                starBtn.setText(d.starred ? "★ 已星标" : "☆ 星标");
+                        new SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault()).format(d.date);
+                metaView.setText("From: " + d.from + "\nTo: " + d.to + "\nDate: " + date);
+                bodyView.setText(d.body == null || d.body.trim().length() == 0 ? "(No message body)" : d.body);
+                starBtn.setText(d.starred ? "★ Starred" : "☆ Star");
                 renderAttachments();
                 if (d.html != null && d.html.trim().length() > 0) {
                     toggleBox.setVisibility(View.VISIBLE);
@@ -293,7 +293,7 @@ public class ReadActivity extends Activity {
                 }
             }
             public void fail(Exception e) {
-                subjectView.setText("打开失败");
+                subjectView.setText("Could not open message");
                 bodyView.setText(LoginActivity.friendly(e));
             }
         });
@@ -302,12 +302,12 @@ public class ReadActivity extends Activity {
     private void renderAttachments() {
         attachBox.removeAllViews();
         if (detail == null || detail.attachments.isEmpty()) return;
-        TextView head = Ui.label(this, "附件", 14, Ui.ACCENT_DARK, true);
+        TextView head = Ui.label(this, "Attachments", 14, Ui.ACCENT_DARK, true);
         LinearLayout.LayoutParams hP = new LinearLayout.LayoutParams(-1, -2);
         hP.topMargin = Ui.dp(this, 12);
         attachBox.addView(head, hP);
         for (final MailClient.AttachmentInfo ai : detail.attachments) {
-            Button b = Ui.softButton(this, "📎 " + ai.name + (ai.size > 0 ? "（" + fmtSize(ai.size) + "）" : ""));
+            Button b = Ui.softButton(this, "📎 " + ai.name + (ai.size > 0 ? " (" + fmtSize(ai.size) + ")" : ""));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
             p.topMargin = Ui.dp(this, 6);
             attachBox.addView(b, p);
@@ -324,16 +324,16 @@ public class ReadActivity extends Activity {
     }
 
     private void openAttachment(final MailClient.AttachmentInfo ai) {
-        Toast.makeText(this, "正在取附件…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Fetching attachment…", Toast.LENGTH_SHORT).show();
         Bg.run(new Bg.Work<File>() {
             public File run() throws Exception {
                 File dir = new File(getCacheDir(), "attachments");
                 if (!dir.exists()) dir.mkdirs();
                 pruneAttachmentCache(dir);
                 String safe = safeAttachmentName(ai.name);
-                // 唯一名：信件 uid + 附件序号 + 原名，同名附件不再互相覆盖
+                // Unique name: message uid + attachment index + original name, so same-name files never overwrite
                 File f = new File(dir, uid + "_" + ai.index + "_" + safe);
-                // 先写 .part，成功再改名；失败删掉半成品，不留残文件
+                // Write .part first, rename on success; delete partial files on failure
                 File part = new File(dir, f.getName() + ".part");
                 try {
                     FileOutputStream fos = new FileOutputStream(part);
@@ -341,7 +341,7 @@ public class ReadActivity extends Activity {
                         MailClient.downloadAttachment(email(), pw(), folder, uid, ai.index, fos);
                     } finally { fos.close(); }
                     if (f.exists()) f.delete();
-                    if (!part.renameTo(f)) throw new Exception("附件没存好，再试一次");
+                    if (!part.renameTo(f)) throw new Exception("Attachment could not be saved. Please try again.");
                 } catch (Exception e) {
                     part.delete();
                     throw e;
@@ -356,18 +356,18 @@ public class ReadActivity extends Activity {
                     String type = getContentResolver().getType(uri);
                     it.setDataAndType(uri, type == null ? "*/*" : type);
                     it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    startActivity(Intent.createChooser(it, "用什么打开这个附件"));
+                    startActivity(Intent.createChooser(it, "Open attachment with"));
                 } catch (Exception e) {
-                    Toast.makeText(ReadActivity.this, "没有能打开它的 App 呢", Toast.LENGTH_LONG).show();
+                    Toast.makeText(ReadActivity.this, "No app can open this attachment", Toast.LENGTH_LONG).show();
                 }
             }
             public void fail(Exception e) {
-                Toast.makeText(ReadActivity.this, "附件没取下来：" + LoginActivity.friendly(e), Toast.LENGTH_LONG).show();
+                Toast.makeText(ReadActivity.this, "Attachment failed: " + LoginActivity.friendly(e), Toast.LENGTH_LONG).show();
             }
         });
     }
 
-    /** 附件名清洗：去路径分隔符与控制字符，"." / ".." / 空名一律叫 attachment，超长截到 100 字留扩展名。 */
+    /** Sanitize attachment names: strip separators/controls, map "." / ".." / empty to attachment, truncate to 100 chars keeping the extension. */
     private static String safeAttachmentName(String name) {
         String t = name == null ? "" : name.replaceAll("[\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
         if (t.length() == 0 || t.equals(".") || t.equals("..")) t = "attachment";
@@ -379,7 +379,7 @@ public class ReadActivity extends Activity {
         return t;
     }
 
-    /** 附件缓存清理：删 7 天前的文件；总量超 50MB 时从最旧的开始删。 */
+    /** Attachment cache cleanup: keep files under 30 minutes; delete files older than 3 days, or oldest first when over 50 MB. */
     private static void pruneAttachmentCache(File dir) {
         File[] files = dir.listFiles();
         if (files == null || files.length == 0) return;
@@ -408,10 +408,10 @@ public class ReadActivity extends Activity {
         }, new Bg.Done<Object>() {
             public void ok(Object o) {
                 detail.starred = next;
-                starBtn.setText(next ? "★ 已星标" : "☆ 星标");
+                starBtn.setText(next ? "★ Starred" : "☆ Star");
             }
             public void fail(Exception e) {
-                Toast.makeText(ReadActivity.this, "星标没成功：" + LoginActivity.friendly(e), Toast.LENGTH_SHORT).show();
+                Toast.makeText(ReadActivity.this, "Star failed: " + LoginActivity.friendly(e), Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -424,11 +424,11 @@ public class ReadActivity extends Activity {
             }
         }, new Bg.Done<Object>() {
             public void ok(Object o) {
-                Toast.makeText(ReadActivity.this, "标成未读啦", Toast.LENGTH_SHORT).show();
+                Toast.makeText(ReadActivity.this, "Marked as unread", Toast.LENGTH_SHORT).show();
                 finish();
             }
             public void fail(Exception e) {
-                Toast.makeText(ReadActivity.this, "没成功：" + LoginActivity.friendly(e), Toast.LENGTH_SHORT).show();
+                Toast.makeText(ReadActivity.this, "Failed: " + LoginActivity.friendly(e), Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -439,10 +439,10 @@ public class ReadActivity extends Activity {
             it.putExtra("to", extractEmail(detail.from));
             String s = detail.subject;
             it.putExtra("subject", s.regionMatches(true, 0, "Re:", 0, 3) ? s : "Re: " + s);
-            it.putExtra("body", "\n\n---- 原邮件 ----\n" + quote(detail.body));
+            it.putExtra("body", "\n\n---- Original message ----\n" + quote(detail.body));
         } else {
             it.putExtra("subject", "Fwd: " + detail.subject);
-            it.putExtra("body", "\n\n---- 转发的邮件 ----\n来自：" + detail.from + "\n主题：" + detail.subject + "\n\n" + detail.body);
+            it.putExtra("body", "\n\n---- Forwarded message ----\nFrom: " + detail.from + "\nSubject: " + detail.subject + "\n\n" + detail.body);
         }
         startActivity(it);
     }
@@ -464,11 +464,11 @@ public class ReadActivity extends Activity {
     private void confirmDelete() {
         final boolean inTrash = folder.equalsIgnoreCase("Trash");
         new AlertDialog.Builder(this)
-                .setMessage(inTrash ? "在垃圾箱里删掉，就是真的没有了，确定吗？" : "把这封信移到垃圾箱？")
-                .setPositiveButton("删除", new DialogInterface.OnClickListener() {
+                .setMessage(inTrash ? "Delete permanently from Trash? This cannot be undone." : "Move this message to Trash?")
+                .setPositiveButton("Delete", new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) { doDelete(); }
                 })
-                .setNegativeButton("再想想", null)
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
@@ -479,11 +479,11 @@ public class ReadActivity extends Activity {
             }
         }, new Bg.Done<Boolean>() {
             public void ok(Boolean permanent) {
-                Toast.makeText(ReadActivity.this, permanent ? "已经彻底删掉啦" : "已移到垃圾箱", Toast.LENGTH_SHORT).show();
+                Toast.makeText(ReadActivity.this, permanent ? "Deleted permanently" : "Moved to Trash", Toast.LENGTH_SHORT).show();
                 finish();
             }
             public void fail(Exception e) {
-                Toast.makeText(ReadActivity.this, "删除失败：" + LoginActivity.friendly(e), Toast.LENGTH_LONG).show();
+                Toast.makeText(ReadActivity.this, "Delete failed: " + LoginActivity.friendly(e), Toast.LENGTH_LONG).show();
             }
         });
     }

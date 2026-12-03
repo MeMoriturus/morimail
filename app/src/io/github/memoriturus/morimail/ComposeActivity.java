@@ -40,12 +40,12 @@ public class ComposeActivity extends Activity {
         int pad = Ui.dp(this, 18);
         root.setPadding(pad, pad, pad, pad);
 
-        toField = field("收件人邮箱");
+        toField = field("Recipient email");
         toField.setId(1001);
         if (savedInstanceState == null) toField.setText(strExtra("to"));
         root.addView(toField);
 
-        subjectField = field("主题");
+        subjectField = field("Subject");
         subjectField.setId(1002);
         if (savedInstanceState == null) subjectField.setText(strExtra("subject"));
         LinearLayout.LayoutParams sP = new LinearLayout.LayoutParams(-1, -2);
@@ -56,12 +56,12 @@ public class ComposeActivity extends Activity {
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams brP = new LinearLayout.LayoutParams(-1, -2);
         brP.topMargin = Ui.dp(this, 10);
-        attachBtn = Ui.softButton(this, "📎 加附件");
+        attachBtn = Ui.softButton(this, "📎 Attach");
         attachBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { pickFiles(); }
         });
         btnRow.addView(attachBtn);
-        Button draftBtn = Ui.softButton(this, "存草稿");
+        Button draftBtn = Ui.softButton(this, "Save draft");
         LinearLayout.LayoutParams drP = new LinearLayout.LayoutParams(-2, -2);
         drP.leftMargin = Ui.dp(this, 8);
         btnRow.addView(draftBtn, drP);
@@ -75,14 +75,14 @@ public class ComposeActivity extends Activity {
 
         bodyField = new EditText(this);
         bodyField.setId(1003);
-        bodyField.setHint("写点什么…");
+        bodyField.setHint("Write something…");
         bodyField.setTextSize(16);
         bodyField.setGravity(Gravity.TOP | Gravity.LEFT);
-        // 有固定 id 后旋转/重建能恢复已输入的文字；恢复时不再塞预填和签名
+        // Fixed ids let rotation/recreation restore typed text; prefill and signature are not re-added then
         if (savedInstanceState == null) {
             String prefill = strExtra("body");
             String sig = getSharedPreferences("settings", MODE_PRIVATE).getString("signature", "");
-            // 草稿正文里已经带签名时不再重复加
+            // Do not add the signature again if the draft body already ends with it
             if (sig != null && sig.trim().length() > 0
                     && !prefill.trim().endsWith(sig.trim())) {
                 prefill = prefill + "\n\n--\n" + sig;
@@ -96,7 +96,7 @@ public class ComposeActivity extends Activity {
         scP.topMargin = Ui.dp(this, 10);
         root.addView(scroll, scP);
 
-        sendBtn = Ui.accentButton(this, "发 送 ✉");
+        sendBtn = Ui.accentButton(this, "Send ✉");
         LinearLayout.LayoutParams bP = new LinearLayout.LayoutParams(-1, -2);
         bP.topMargin = Ui.dp(this, 12);
         root.addView(sendBtn, bP);
@@ -140,9 +140,9 @@ public class ComposeActivity extends Activity {
         } else if (data.getData() != null) {
             uris.add(data.getData());
         }
-        Toast.makeText(this, "正在读附件…", Toast.LENGTH_SHORT).show();
-        // 一批文件在一个后台任务里顺序读，总量一路累加，15MB 上限不会被并发绕过；
-        // 读的时候禁用加附件按钮，两批不会同时跑；总量在主线程先算好，后台不再碰附件列表
+        Toast.makeText(this, "Reading attachments…", Toast.LENGTH_SHORT).show();
+        // Read one batch sequentially in a single background task, accumulating the total so the 15 MB cap cannot be bypassed concurrently;
+        // disable Attach while reading so batches never overlap; the total is computed on the main thread first
         attachBtn.setEnabled(false);
         long have = 0;
         for (MailClient.AttachData a : attachments) have += a.data.length;
@@ -167,12 +167,12 @@ public class ComposeActivity extends Activity {
         }, new Bg.Done<List<MailClient.AttachData>>() {
             public void ok(List<MailClient.AttachData> list) {
                 attachBtn.setEnabled(true);
-                // 回到主线程再核一遍总量
+                // Re-check the total back on the main thread
                 long cur = 0;
                 for (MailClient.AttachData a : attachments) cur += a.data.length;
                 for (MailClient.AttachData a : list) {
                     if (cur + a.data.length > MAX_TOTAL_BYTES) {
-                        errors.add(a.name + " 加上就超过 15MB 总上限啦");
+                        errors.add(a.name + " would exceed the 15 MB total limit");
                     } else {
                         attachments.add(a);
                         cur += a.data.length;
@@ -180,12 +180,12 @@ public class ComposeActivity extends Activity {
                 }
                 refreshAttachInfo();
                 if (!errors.isEmpty()) {
-                    Toast.makeText(ComposeActivity.this, "这个附件没加上：" + errors.get(0), Toast.LENGTH_LONG).show();
+                    Toast.makeText(ComposeActivity.this, "Attachment not added: " + errors.get(0), Toast.LENGTH_LONG).show();
                 }
             }
             public void fail(Exception e) {
                 attachBtn.setEnabled(true);
-                Toast.makeText(ComposeActivity.this, "附件没加上：" + e.getMessage(), Toast.LENGTH_LONG).show();
+                Toast.makeText(ComposeActivity.this, "Attachment not added: " + e.getMessage(), Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -205,14 +205,14 @@ public class ComposeActivity extends Activity {
             cur.close();
         }
         InputStream in = getContentResolver().openInputStream(uri);
-        if (in == null) throw new Exception("打不开这个文件");
+        if (in == null) throw new Exception("Could not open this file");
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         byte[] buf = new byte[8192];
         int n;
         try {
             while ((n = in.read(buf)) > 0) {
                 if (alreadyHave + bos.size() + n > MAX_TOTAL_BYTES) {
-                    throw new Exception(name + " 加上就超过 15MB 总上限啦");
+                    throw new Exception(name + " would exceed the 15 MB total limit");
                 }
                 bos.write(buf, 0, n);
             }
@@ -226,14 +226,14 @@ public class ComposeActivity extends Activity {
 
     private void refreshAttachInfo() {
         if (attachments.isEmpty()) { attachInfo.setText(""); return; }
-        StringBuilder sb = new StringBuilder("已加附件：");
+        StringBuilder sb = new StringBuilder("Attachments: ");
         long total = 0;
         for (int i = 0; i < attachments.size(); i++) {
-            if (i > 0) sb.append("、");
+            if (i > 0) sb.append(", ");
             sb.append(attachments.get(i).name);
             total += attachments.get(i).data.length;
         }
-        sb.append("（共 ").append(total / 1024).append(" KB，点发送就会带上）");
+        sb.append(" (").append(total / 1024).append(" KB total, sent with this message)");
         attachInfo.setText(sb.toString());
     }
 
@@ -247,12 +247,12 @@ public class ComposeActivity extends Activity {
         final String subject = subjectField.getText().toString();
         final String body = bodyField.getText().toString();
         if (to.length() == 0 || !to.contains("@")) {
-            Toast.makeText(this, "收件人邮箱好像没写对", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Recipient email looks incorrect", Toast.LENGTH_SHORT).show();
             return;
         }
         final List<MailClient.AttachData> atts = new ArrayList<MailClient.AttachData>(attachments);
         sendBtn.setEnabled(false);
-        sendBtn.setText("正在寄出…");
+        sendBtn.setText("Sending…");
         Bg.run(new Bg.Work<Object>() {
             public Object run() throws Exception {
                 MailClient.send(email(), pw(), to, "", subject, body, atts.isEmpty() ? null : atts);
@@ -260,13 +260,13 @@ public class ComposeActivity extends Activity {
             }
         }, new Bg.Done<Object>() {
             public void ok(Object o) {
-                Toast.makeText(ComposeActivity.this, "寄出去啦 💌", Toast.LENGTH_SHORT).show();
+                Toast.makeText(ComposeActivity.this, "Message sent", Toast.LENGTH_SHORT).show();
                 finish();
             }
             public void fail(Exception e) {
                 sendBtn.setEnabled(true);
-                sendBtn.setText("发 送 ✉");
-                Toast.makeText(ComposeActivity.this, "没寄出去：" + LoginActivity.friendly(e), Toast.LENGTH_LONG).show();
+                sendBtn.setText("Send ✉");
+                Toast.makeText(ComposeActivity.this, "Send failed: " + LoginActivity.friendly(e), Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -282,11 +282,11 @@ public class ComposeActivity extends Activity {
             }
         }, new Bg.Done<Object>() {
             public void ok(Object o) {
-                Toast.makeText(ComposeActivity.this, "存进草稿箱啦 🌿", Toast.LENGTH_SHORT).show();
+                Toast.makeText(ComposeActivity.this, "Saved to Drafts", Toast.LENGTH_SHORT).show();
                 finish();
             }
             public void fail(Exception e) {
-                Toast.makeText(ComposeActivity.this, "草稿没存上：" + LoginActivity.friendly(e), Toast.LENGTH_LONG).show();
+                Toast.makeText(ComposeActivity.this, "Draft not saved: " + LoginActivity.friendly(e), Toast.LENGTH_LONG).show();
             }
         });
     }

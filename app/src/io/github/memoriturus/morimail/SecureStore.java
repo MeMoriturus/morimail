@@ -19,7 +19,7 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
-/** 多账号保险箱：每个密码用安卓钥匙串的 AES 密钥加密后存本地，绝不明文。 */
+/** Multi-account vault: each password is encrypted with an Android Keystore AES key, never stored in plain text. */
 public class SecureStore {
     private static final String PREF = "account";
     private static final String ALIAS = "morimail_key";
@@ -29,7 +29,7 @@ public class SecureStore {
         return c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
     }
 
-    /** v1 的单账号数据自动搬进新结构。 */
+    /** Migrate v1 single-account data into the new structure. */
     private static void migrate(Context c) {
         SharedPreferences p = prefs(c);
         if (!p.contains("accounts") && p.contains("email") && p.contains("pw")) {
@@ -131,7 +131,7 @@ public class SecureStore {
                 String stored = o.optString("pw", "");
                 String plain = decrypt(email, stored);
                 if (!stored.startsWith("v2:")) {
-                    // 老格式解开后顺手升级成带版本标记的新格式
+                    // After decrypting the old format, upgrade it to the versioned format
                     try {
                         o.put("pw", encrypt(email, plain));
                         prefs(c).edit().putString("accounts", arr.toString()).apply();
@@ -155,7 +155,7 @@ public class SecureStore {
     private static String encrypt(String email, String pw) throws Exception {
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey());
-        // 把密文和账号绑在一起（AAD）：换个账号就解不开
+        // Bind the ciphertext to the account (AAD): another account cannot decrypt it
         cipher.updateAAD(email.getBytes(UTF8));
         byte[] ct = cipher.doFinal(pw.getBytes(UTF8));
         byte[] iv = cipher.getIV();
@@ -166,11 +166,11 @@ public class SecureStore {
     }
 
     private static String decrypt(String email, String stored) throws Exception {
-        // 新格式带 v2: 前缀，只认带 AAD 的解法；无前缀的老数据才允许退回无 AAD
+        // New format carries a v2: prefix and requires AAD; only unprefixed legacy data may fall back to no AAD
         boolean v2 = stored != null && stored.startsWith("v2:");
         String b64 = v2 ? stored.substring(3) : stored;
         byte[] blob = Base64.decode(b64, Base64.NO_WRAP);
-        if (blob == null || blob.length <= 12) throw new Exception("保存的密码数据坏了，请重新登录");
+        if (blob == null || blob.length <= 12) throw new Exception("Saved password data is corrupted. Please log in again.");
         byte[] iv = new byte[12];
         System.arraycopy(blob, 0, iv, 0, 12);
         try {
@@ -180,7 +180,7 @@ public class SecureStore {
             return new String(cipher.doFinal(blob, 12, blob.length - 12), UTF8);
         } catch (Exception aadFail) {
             if (v2) throw aadFail;
-            // v1 老数据没有 AAD，退回老办法解一次（解开后会在 getPassword 里升级）
+            // v1 legacy data has no AAD; fall back once (getPassword upgrades it afterwards)
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), new GCMParameterSpec(128, iv));
             return new String(cipher.doFinal(blob, 12, blob.length - 12), UTF8);

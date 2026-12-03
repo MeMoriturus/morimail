@@ -6,7 +6,7 @@ import android.os.Looper;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** 小小的后台任务帮手：活在后台线程干，结果回主线程。 */
+/** Tiny background-task helper: work on a background thread, result on the main thread. */
 public class Bg {
     private static final ExecutorService EXEC = Executors.newFixedThreadPool(4);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());

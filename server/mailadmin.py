@@ -136,9 +136,9 @@ def apply_relay():
 
 
 def read_accounts():
-    """真实账号只认 postfix-accounts.cf（每行 邮箱|密码哈希）。
-    旧版从 `setup email list` 输出里抓所有邮箱，会把账号名下的
-    [ aliases -> ... ] 一行里的别名地址误报成账号，已修。"""
+    """Real accounts come only from postfix-accounts.cf (email|hash per line).
+    The old version scraped `setup email list` output and mistook alias
+    addresses on [ aliases -> ... ] lines for accounts; fixed."""
     rc, out, _ = sh('exec', CONTAINER, 'cat',
                     '/tmp/docker-mailserver/postfix-accounts.cf')
     accounts = []
@@ -154,8 +154,8 @@ def read_accounts():
 
 
 def read_aliases():
-    """别名只认 postfix-virtual.cf，按文件里的先后顺序解析（别名在前、目标在后）。
-    旧版用排序过的邮箱集合猜顺序，me@ 会排在 muse1@ 前面导致方向反转，已修。"""
+    """Aliases come only from postfix-virtual.cf, parsed in file order (alias first, target second).
+    The old version guessed order from a sorted email set, which could reverse alias direction; fixed."""
     rc, out, _ = sh('exec', CONTAINER, 'cat',
                     '/tmp/docker-mailserver/postfix-virtual.cf')
     aliases = []
@@ -184,9 +184,9 @@ def api_state():
     }
 
 
-LOGIN_HTML = """<!doctype html><html lang="zh"><head><meta charset="utf-8">
+LOGIN_HTML = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>邮局小后台</title><style>
+<title>Mail admin</title><style>
 body{font-family:system-ui,sans-serif;background:#fafafa;color:#111111;
 margin:0;padding:32px 16px} .box{max-width:380px;margin:0 auto;background:#fff;
 border:1px solid #e5e5e5;border-radius:8px;padding:24px}
@@ -196,15 +196,15 @@ border:1px solid #cccccc;border-radius:6px;margin-bottom:12px}
 button{width:100%;padding:11px;font-size:15px;border:0;border-radius:6px;
 background:#111111;color:#fff} .err{color:#111111;font-weight:600;font-size:13px}
 </style></head><body><div class="box">
-<h1>邮局小后台</h1><p class="sub">轻量邮局管理面板</p>
+<h1>Mail admin</h1><p class="sub">Lightweight mail admin</p>
 <!--msg-->
 <form method="post" action="/login">
-<input type="password" name="password" placeholder="管理密码" autocomplete="current-password">
-<button type="submit">进入</button></form></div></body></html>"""
+<input type="password" name="password" placeholder="Admin password" autocomplete="current-password">
+<button type="submit">Sign in</button></form></div></body></html>"""
 
-DASH_HTML = """<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="csrf" content="<!--csrf-->">
+DASH_HTML = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="csrf" content="<!--csrf-->">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>邮局小后台</title><style>
+<title>Mail admin</title><style>
 body{font-family:system-ui,sans-serif;background:#fafafa;color:#111111;margin:0;padding:16px}
 .wrap{max-width:640px;margin:0 auto} h1{font-size:20px}
 .card{background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:16px;margin-bottom:14px}
@@ -220,29 +220,29 @@ padding:12px;font-size:12px;overflow:auto;max-height:320px;white-space:pre-wrap}
 a.logout{font-size:13px;color:#737373} .ok{color:#111111;font-size:13px} .err{color:#111111;font-weight:600;font-size:13px}
 .status{font-size:13px;color:#737373}
 </style></head><body><div class="wrap">
-<div class="top"><h1>邮局小后台</h1><a class="logout" href="/logout">退出</a></div>
-<div class="card"><h2>状态</h2><div class="status" id="status">加载中…</div>
-<div class="row" style="margin-top:8px"><button class="ghost" onclick="doRestart()">重启邮局容器</button>
-<button class="ghost" onclick="loadLogs()">查看日志</button></div></div>
-<div class="card"><h2>邮箱账号</h2><div id="accounts"></div>
-<div class="row"><input id="new-email" placeholder="新邮箱，如 hi@example.com">
-<input id="new-pass" type="text" placeholder="密码（6位以上）" style="max-width:170px">
-<button onclick="addAccount()">添加</button></div><div id="acc-msg"></div></div>
-<div class="card"><h2>别名</h2><div id="aliases"></div>
-<div class="row"><input id="alias-a" placeholder="别名，如 all@example.com">
-<input id="alias-t" placeholder="投递到，如 you@example.com">
-<button onclick="addAlias()">添加</button></div><div id="alias-msg"></div></div>
-<div class="card"><h2>发件中继</h2>
-<div class="status" id="relay-status">加载中…</div>
-<div class="row"><input id="relay-host" placeholder="中继地址，如 smtp.example.com">
-<input id="relay-port" placeholder="端口" value="587" style="max-width:90px"></div>
-<div class="row"><input id="relay-user" placeholder="中继用户名（一般是邮箱）">
-<input id="relay-pass" type="password" placeholder="中继密码 / SMTP 密钥"></div>
-<div class="row"><button onclick="saveRelay()">保存并应用</button>
-<button class="ghost" onclick="delRelay()">关闭中继</button></div>
+<div class="top"><h1>Mail admin</h1><a class="logout" href="/logout">Log out</a></div>
+<div class="card"><h2>Status</h2><div class="status" id="status">Loading…</div>
+<div class="row" style="margin-top:8px"><button class="ghost" onclick="doRestart()">Restart mail container</button>
+<button class="ghost" onclick="loadLogs()">View logs</button></div></div>
+<div class="card"><h2>Mail accounts</h2><div id="accounts"></div>
+<div class="row"><input id="new-email" placeholder="New email, e.g. hi@example.com">
+<input id="new-pass" type="text" placeholder="Password (6+ characters)" style="max-width:170px">
+<button onclick="addAccount()">Add</button></div><div id="acc-msg"></div></div>
+<div class="card"><h2>Aliases</h2><div id="aliases"></div>
+<div class="row"><input id="alias-a" placeholder="Alias, e.g. all@example.com">
+<input id="alias-t" placeholder="Delivers to, e.g. you@example.com">
+<button onclick="addAlias()">Add</button></div><div id="alias-msg"></div></div>
+<div class="card"><h2>Outgoing relay</h2>
+<div class="status" id="relay-status">Loading…</div>
+<div class="row"><input id="relay-host" placeholder="Relay host, e.g. smtp.example.com">
+<input id="relay-port" placeholder="Port" value="587" style="max-width:90px"></div>
+<div class="row"><input id="relay-user" placeholder="Relay username (usually an email address)">
+<input id="relay-pass" type="password" placeholder="Relay password / SMTP key"></div>
+<div class="row"><button onclick="saveRelay()">Save and apply</button>
+<button class="ghost" onclick="delRelay()">Disable relay</button></div>
 <div id="relay-msg"></div>
-<p class="status">如果服务器封了 25 端口出站，发件需要走中继。保存后邮局容器会重建，约一分钟生效，期间收信短暂中断。密钥只保存在你自己的服务器上。</p></div>
-<div class="card"><h2>邮件日志</h2><pre id="logs">点「查看日志」加载…</pre></div>
+<p class="status">If outbound port 25 is blocked, sending needs a relay. Saving rebuilds the mail container and takes about a minute; receiving pauses briefly. The key stays on your own server.</p></div>
+<div class="card"><h2>Mail logs</h2><pre id="logs">Select View logs to load…</pre></div>
 </div><script>
 async function jget(u){const r=await fetch(u);return r.json()}
 async function jpost(u,d){const r=await fetch(u,{method:'POST',
@@ -252,14 +252,14 @@ body:new URLSearchParams(d)});return r.json()}
 function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 async function refresh(){
  const s=await jget('/api/state');
- document.getElementById('status').textContent='容器：'+s.container+' ｜ 账号 '+s.accounts.length+' 个 ｜ 别名 '+s.aliases.length+' 条';
+ document.getElementById('status').textContent='Container: '+s.container+' | '+s.accounts.length+(s.accounts.length===1?' account':' accounts')+' | '+s.aliases.length+(s.aliases.length===1?' alias':' aliases');
  document.getElementById('accounts').innerHTML=s.accounts.map(a=>
   `<div class="item"><span>${esc(a)}</span><span>
-   <button class="ghost" onclick="chpass('${esc(a)}')">改密码</button>
-   <button class="danger" onclick="delAccount('${esc(a)}')">删除</button></span></div>`).join('')||'<small>暂无</small>';
+   <button class="ghost" onclick="chpass('${esc(a)}')">Change password</button>
+   <button class="danger" onclick="delAccount('${esc(a)}')">Delete</button></span></div>`).join('')||'<small>None</small>';
  document.getElementById('aliases').innerHTML=s.aliases.map(x=>
   `<div class="item"><span>${esc(x.alias)} <small>→ ${esc(x.target)}</small></span>
-   <button class="danger" onclick="delAlias('${esc(x.alias)}','${esc(x.target)}')">删除</button></span></div>`).join('')||'<small>暂无</small>';
+   <button class="danger" onclick="delAlias('${esc(x.alias)}','${esc(x.target)}')">Delete</button></span></div>`).join('')||'<small>None</small>';
 }
 async function addAccount(){
  const email=document.getElementById('new-email').value.trim();
@@ -268,11 +268,11 @@ async function addAccount(){
  msg('acc-msg',r); if(r.ok)refresh();
 }
 async function delAccount(email){
- if(!confirm('确定删除 '+email+' 吗？'))return;
+ if(!confirm('Delete '+email+'?'))return;
  const r=await jpost('/api/account/del',{email}); msg('acc-msg',r); if(r.ok)refresh();
 }
 async function chpass(email){
- const password=prompt('给 '+email+' 设新密码（6位以上）：'); if(!password)return;
+ const password=prompt('New password for '+email+' (6+ characters):'); if(!password)return;
  const r=await jpost('/api/account/passwd',{email,password}); msg('acc-msg',r);
 }
 async function addAlias(){
@@ -281,25 +281,25 @@ async function addAlias(){
  const r=await jpost('/api/alias/add',{alias,target}); msg('alias-msg',r); if(r.ok)refresh();
 }
 async function delAlias(alias,target){
- if(!confirm('确定删除别名 '+alias+' 吗？'))return;
+ if(!confirm('Delete alias '+alias+'?'))return;
  const r=await jpost('/api/alias/del',{alias,target}); msg('alias-msg',r); if(r.ok)refresh();
 }
 async function loadLogs(){
- document.getElementById('logs').textContent='加载中…';
+ document.getElementById('logs').textContent='Loading…';
  const r=await jget('/api/logs?n=150');
- document.getElementById('logs').textContent=r.logs||'(空)';
+ document.getElementById('logs').textContent=r.logs||'(empty)';
 }
 async function doRestart(){
- if(!confirm('确定重启邮局容器吗？收信会中断约半分钟。'))return;
- const r=await jpost('/api/restart',{}); alert(r.ok?'已发送重启指令':'失败：'+(r.error||''));
+ if(!confirm('Restart the mail container? Receiving mail will pause for about 30 seconds.'))return;
+ const r=await jpost('/api/restart',{}); alert(r.ok?'Restart requested':'Failed: '+(r.error||''));
  setTimeout(refresh,8000);
 }
 function msg(id,r){document.getElementById(id).innerHTML=
- r.ok?'<span class="ok">✓ '+(esc(r.msg||'ok'))+'</span>':'<span class="err">✗ '+esc(r.error||r.msg||'失败')+'</span>'}
+ r.ok?'<span class="ok">✓ '+(esc(r.msg||'ok'))+'</span>':'<span class="err">✗ '+esc(r.error||r.msg||'Failed')+'</span>'}
 async function loadRelay(){
  const r=await jget('/api/relay');
  document.getElementById('relay-status').textContent=r.enabled?
-  ('已启用：'+r.host+':'+r.port+'（'+r.user+'）'):'未启用（当前仅收信）';
+  ('Enabled: '+r.host+':'+r.port+' ('+r.user+')'):'Disabled (receive only)';
  if(r.host)document.getElementById('relay-host').value=r.host;
  if(r.port)document.getElementById('relay-port').value=r.port;
  if(r.user)document.getElementById('relay-user').value=r.user;
@@ -309,12 +309,12 @@ async function saveRelay(){
  const port=document.getElementById('relay-port').value.trim()||'587';
  const user=document.getElementById('relay-user').value.trim();
  const password=document.getElementById('relay-pass').value;
- document.getElementById('relay-msg').innerHTML='<span class="status">应用中，约一分钟…</span>';
+ document.getElementById('relay-msg').innerHTML='<span class="status">Applying, about a minute…</span>';
  const r=await jpost('/api/relay',{host,port,user,password});
  msg('relay-msg',r); loadRelay();
 }
 async function delRelay(){
- if(!confirm('确定关闭发件中继吗？之后将只能收信、不能发信。'))return;
+ if(!confirm('Disable the outgoing relay? You will be able to receive mail but not send it.'))return;
  const r=await jpost('/api/relay',{host:'',port:'',user:'',password:''});
  msg('relay-msg',r); loadRelay();
 }
@@ -422,7 +422,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             else:
                 self.send_html(LOGIN_HTML.replace(
                     '<!--msg-->',
-                    '<p class="err">密码不对，再试试~</p>'), code=401)
+                    '<p class="err">Incorrect password. Please try again.</p>'), code=401)
             return
         if not self.authed():
             self.send_json({'ok': False, 'error': 'unauthorized'}, 401)
@@ -437,14 +437,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             pw = f.get('password', '')
             if not valid_email(email):
                 return self.send_json(
-                    {'ok': False, 'error': '邮箱格式不对（仅限 @%s）' % ' / @'.join(DOMAINS)})
+                    {'ok': False, 'error': 'Invalid email address (only @%s)' % ' / @'.join(DOMAINS)})
             if not valid_password(pw):
-                return self.send_json({'ok': False, 'error': '密码要 6-64 位'})
+                return self.send_json({'ok': False, 'error': 'Password must be 6-64 characters'})
             if email in read_accounts():
-                return self.send_json({'ok': False, 'error': '这个账号已经存在啦'})
+                return self.send_json({'ok': False, 'error': 'Account already exists'})
             if any(a['alias'] == email for a in read_aliases()):
                 return self.send_json(
-                    {'ok': False, 'error': '这个地址已经是别名啦，先删掉那条别名再建账号'})
+                    {'ok': False, 'error': 'That address is already an alias. Delete the alias first.'})
             rc, out, err = sh('exec', CONTAINER, 'setup', 'email', 'add',
                               email, pw, timeout=60)
             return self.send_json({'ok': rc == 0,
@@ -453,9 +453,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path == '/api/account/del':
             email = f.get('email', '').strip().lower()
             if not valid_email(email):
-                return self.send_json({'ok': False, 'error': '邮箱格式不对'})
+                return self.send_json({'ok': False, 'error': 'Invalid email address'})
             if email in PROTECTED:
-                return self.send_json({'ok': False, 'error': '主账号不能删哦'})
+                return self.send_json({'ok': False, 'error': 'The primary account cannot be deleted'})
             rc, out, err = sh('exec', CONTAINER, 'setup', 'email', 'del',
                               email, timeout=60)
             return self.send_json({'ok': rc == 0,
@@ -465,9 +465,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             email = f.get('email', '').strip().lower()
             pw = f.get('password', '')
             if not valid_email(email):
-                return self.send_json({'ok': False, 'error': '邮箱格式不对'})
+                return self.send_json({'ok': False, 'error': 'Invalid email address'})
             if not valid_password(pw):
-                return self.send_json({'ok': False, 'error': '密码要 6-64 位'})
+                return self.send_json({'ok': False, 'error': 'Password must be 6-64 characters'})
             rc, out, err = sh('exec', CONTAINER, 'setup', 'email', 'update',
                               email, pw, timeout=60)
             return self.send_json({'ok': rc == 0,
@@ -478,21 +478,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
             target = f.get('target', '').strip().lower()
             if not valid_email(alias):
                 return self.send_json(
-                    {'ok': False, 'error': '别名格式不对（仅限 @%s）' % ' / @'.join(DOMAINS)})
+                    {'ok': False, 'error': 'Invalid alias (only @%s)' % ' / @'.join(DOMAINS)})
             if not valid_any_email(target):
-                return self.send_json({'ok': False, 'error': '目标邮箱格式不对'})
+                return self.send_json({'ok': False, 'error': 'Invalid target email address'})
             accounts = read_accounts()
             aliases = read_aliases()
             if alias in accounts:
                 return self.send_json(
-                    {'ok': False, 'error': '这个地址本身就是邮箱账号，不能再拿来当别名喔'})
+                    {'ok': False, 'error': 'That address is already a mail account and cannot also be an alias'})
             if any(a['alias'] == alias for a in aliases):
-                return self.send_json({'ok': False, 'error': '这个别名已经有了'})
+                return self.send_json({'ok': False, 'error': 'Alias already exists'})
             if (any(target.endswith('@' + d) for d in DOMAINS) and target not in accounts
                     and all(a['alias'] != target for a in aliases)):
                 return self.send_json(
-                    {'ok': False, 'error': '投递目标 %s 不是现有的邮箱账号，信投过去会没人收——'
-                                            '是不是把「别名」和「投递到」两个框填反啦？' % target})
+                    {'ok': False, 'error': 'Delivery target %s is not an existing mail account, so mail would go nowhere. '
+                                            'Did you swap the Alias and Delivers to fields?' % target})
             rc, out, err = sh('exec', CONTAINER, 'setup', 'alias', 'add',
                               alias, target, timeout=60)
             return self.send_json({'ok': rc == 0,
@@ -502,9 +502,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             alias = f.get('alias', '').strip().lower()
             target = f.get('target', '').strip().lower()
             if not valid_email(alias):
-                return self.send_json({'ok': False, 'error': '别名格式不对'})
+                return self.send_json({'ok': False, 'error': 'Invalid alias'})
             if not valid_any_email(target):
-                return self.send_json({'ok': False, 'error': '目标邮箱格式不对'})
+                return self.send_json({'ok': False, 'error': 'Invalid target email address'})
             rc, out, err = sh('exec', CONTAINER, 'setup', 'alias', 'del',
                               alias, target, timeout=60)
             return self.send_json({'ok': rc == 0,
@@ -524,24 +524,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 write_relay('', 0, '', '')
                 rc, msg = apply_relay()
                 return self.send_json(
-                    {'ok': rc == 0, 'msg': '已关闭发件中继。' + msg[-200:]})
+                    {'ok': rc == 0, 'msg': 'Outgoing relay disabled. ' + msg[-200:]})
             if not HOST_RE.match(host):
-                return self.send_json({'ok': False, 'error': '中继地址格式不对'})
+                return self.send_json({'ok': False, 'error': 'Invalid relay host'})
             try:
                 port = int(port_s)
                 assert 1 <= port <= 65535
             except (ValueError, AssertionError):
-                return self.send_json({'ok': False, 'error': '端口要是 1-65535'})
+                return self.send_json({'ok': False, 'error': 'Port must be 1-65535'})
             if not (1 <= len(user) <= 128) or '\n' in user:
-                return self.send_json({'ok': False, 'error': '用户名不对'})
+                return self.send_json({'ok': False, 'error': 'Invalid username'})
             if not (1 <= len(pw) <= 128) or '\n' in pw:
                 return self.send_json(
-                    {'ok': False, 'error': '密码不对（1-128 位，不能换行）'})
+                    {'ok': False, 'error': 'Invalid password (1-128 characters, no line breaks)'})
             write_relay(host, port, user, pw)
             rc, msg = apply_relay()
             return self.send_json(
                 {'ok': rc == 0,
-                 'msg': '已保存并应用，容器重建中，约一分钟后生效。' + msg[-200:]})
+                 'msg': 'Saved and applied. The container is rebuilding and will be ready in about a minute. ' + msg[-200:]})
 
         self.send_json({'ok': False, 'error': 'unknown action'}, 404)
 

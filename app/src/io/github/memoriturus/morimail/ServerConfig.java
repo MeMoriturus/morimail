@@ -3,7 +3,7 @@ package io.github.memoriturus.morimail;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-/** 服务器设置：地址、端口、后台地址存本地，启动时喂给 MailClient。 */
+/** Server settings: host, ports, and admin URL stored locally and fed to MailClient at startup. */
 public class ServerConfig {
     public static final String DEFAULT_HOST = "mail.example.com";
     public static final int DEFAULT_IMAP_PORT = 993;
@@ -30,23 +30,23 @@ public class ServerConfig {
         return prefs(c).getString("admin_url", DEFAULT_ADMIN_URL);
     }
 
-    /** 把存好的设置喂给 MailClient。每个界面打开时叫一次就够。 */
+    /** Feed the saved settings to MailClient. Call once when each screen opens. */
     public static void init(Context c) {
         MailClient.setServer(host(c), imapPort(c), smtpPort(c));
     }
 
-    /** 保存设置。成功返回 null，失败返回一句人话。 */
+    /** Save settings. Returns null on success, otherwise a human-readable error. */
     public static String save(Context c, String host, int imapPort, int smtpPort, String adminUrl) {
         String h = host == null ? "" : host.trim();
-        if (h.length() == 0) return "服务器地址不能为空呀";
+        if (h.length() == 0) return "Server address is required";
         if (h.contains("://") || h.contains("/") || h.contains(" ") || h.contains(":")) {
-            return "服务器地址只填域名或 IP，不要带 https:// 和端口";
+            return "Enter only a host name or IP, without https:// or a port";
         }
-        if (imapPort < 1 || imapPort > 65535) return "IMAP 端口不对，填 1-65535 的数字";
-        if (smtpPort < 1 || smtpPort > 65535) return "SMTP 端口不对，填 1-65535 的数字";
+        if (imapPort < 1 || imapPort > 65535) return "IMAP port must be 1-65535";
+        if (smtpPort < 1 || smtpPort > 65535) return "SMTP port must be 1-65535";
         String a = adminUrl == null ? "" : adminUrl.trim();
         if (a.length() > 0 && !a.startsWith("https://")) {
-            return "后台地址要 https 开头，不填也可以";
+            return "Admin URL must start with https://, or leave it blank";
         }
         prefs(c).edit()
                 .putString("host", h)

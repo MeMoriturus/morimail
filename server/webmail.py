@@ -56,9 +56,9 @@ def tls_context(host):
     return ctx
 EMAIL_RE = re.compile(r'^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$')
 
-# 文件夹：IMAP名 -> 显示名。删除默认移入 Trash（可恢复），只有在 Trash 里删才是永久删除。
-FOLDER_NAMES = {'INBOX': '收件箱', 'Trash': '垃圾箱', 'Junk': '垃圾邮件',
-                'Sent': '已发送', 'Drafts': '草稿箱'}
+# Folders: IMAP name -> display name. Delete moves to Trash (recoverable); only deleting in Trash is permanent.
+FOLDER_NAMES = {'INBOX': 'Inbox', 'Trash': 'Trash', 'Junk': 'Junk',
+                'Sent': 'Sent', 'Drafts': 'Drafts'}
 FOLDER_ORDER = ['INBOX', 'Trash', 'Junk', 'Sent', 'Drafts']
 FOLDER_RE = re.compile(r'^[A-Za-z0-9._-]+$')
 
@@ -85,7 +85,7 @@ def fmt_size(n):
 
 def before_date(days):
     d = datetime.date.today() - datetime.timedelta(days=days)
-    return d.strftime('%d-%b-%Y')  # IMAP BEFORE 要求 DD-Mon-YYYY
+    return d.strftime('%d-%b-%Y')  # IMAP BEFORE requires DD-Mon-YYYY
 
 
 def esc(s):
@@ -105,7 +105,7 @@ class TagStripper(HTMLParser):
     def __init__(self):
         super().__init__()
         self.out = []
-        self._skip = 0  # style/script 标签内的内容直接丢弃
+        self._skip = 0  # drop style/script content
 
     def handle_starttag(self, tag, attrs):
         if tag in ('style', 'script'):
@@ -161,7 +161,7 @@ def with_imap(addr, pw, fn):
 
 
 def list_folders(m):
-    """返回账号实际存在的文件夹名列表（按 FOLDER_ORDER 排序）。"""
+    """Return folder names that exist on the account, sorted by FOLDER_ORDER."""
     typ, data = m.list()
     names = []
     for line in (data or []):
@@ -205,7 +205,7 @@ def list_messages(addr, pw, folder='INBOX', limit=50):
             msgs.append({
                 'uid': uidnum,
                 'from': decode_hdr(hm.get('From')),
-                'subject': decode_hdr(hm.get('Subject')) or '(无主题)',
+                'subject': decode_hdr(hm.get('Subject')) or '(No subject)',
                 'date': short_date(hm.get('Date')),
                 'unseen': '\\Seen' not in flags,
             })
@@ -240,7 +240,7 @@ def get_message(addr, pw, uid, folder='INBOX'):
         text, htmlpart = None, None
 
         def _part_text(p):
-            # 兼容旧版 Message：不用 get_content()（该方法只在 EmailMessage 上存在）
+            # Legacy Message compat: avoid get_content() (EmailMessage only)
             try:
                 payload = p.get_payload(decode=True)
             except Exception:
@@ -268,7 +268,7 @@ def get_message(addr, pw, uid, folder='INBOX'):
             else:
                 text = payload
         body = text if text else strip_html(htmlpart or '')
-        # 标为已读
+        # Mark as read
         try:
             m.uid('store', uid.encode(), '+FLAGS', '\\Seen')
         except Exception:
@@ -276,7 +276,7 @@ def get_message(addr, pw, uid, folder='INBOX'):
         return {
             'from': decode_hdr(msg.get('From')),
             'to': decode_hdr(msg.get('To')),
-            'subject': decode_hdr(msg.get('Subject')) or '(无主题)',
+            'subject': decode_hdr(msg.get('Subject')) or '(No subject)',
             'date': decode_hdr(msg.get('Date')),
             'body': body.strip(),
             'unseen': '\\Seen' not in flags,
@@ -299,7 +299,7 @@ def _chunks(seq, n=200):
 
 
 def ensure_folder(m, name):
-    """文件夹不存在就建出来并订阅（Dovecot 一般会自动建，这里兜底）。"""
+    """Create and subscribe the folder if missing (Dovecot usually creates it; this is a fallback)."""
     typ, _ = m.select(name)
     if typ == 'OK':
         return True
@@ -323,7 +323,7 @@ def search_uids(m, criteria):
 
 
 def total_size(m, uids):
-    """一批邮件的总字节数（RFC822.SIZE）；太多时返回 None 避免拖慢页面。"""
+    """Total bytes for a batch (RFC822.SIZE); None when too many to avoid slowing the page."""
     if not uids:
         return 0
     if len(uids) > 1000:
@@ -342,7 +342,7 @@ def total_size(m, uids):
 
 
 def move_uids(m, src, dest, uids):
-    """把邮件从 src 移到 dest。优先 IMAP MOVE（一步到位），失败回退 COPY+删+一次 expunge。"""
+    """Move mail from src to dest. Prefer IMAP MOVE; fall back to COPY + delete + one expunge."""
     uids = _clean_uids(uids)
     if not uids or src == dest:
         return 0
@@ -376,7 +376,7 @@ def move_uids(m, src, dest, uids):
 
 
 def delete_uids_permanent(m, folder, uids):
-    """永久删除（只 expunge 一次）。"""
+    """Permanently delete (single expunge)."""
     uids = _clean_uids(uids)
     if not uids:
         return 0
@@ -390,7 +390,7 @@ def delete_uids_permanent(m, folder, uids):
 
 
 def delete_message(addr, pw, uid, folder='INBOX'):
-    """单封删除：在普通文件夹=移入垃圾箱（可恢复）；在垃圾箱=永久删除。"""
+    """Delete one message: move to Trash normally (recoverable); permanent in Trash."""
     if not re.fullmatch(r'\d+', uid):
         return False
     folder = valid_folder(folder)
@@ -403,7 +403,7 @@ def delete_message(addr, pw, uid, folder='INBOX'):
 
 
 def bulk_action(addr, pw, folder, uids, action):
-    """批量操作：delete（移入垃圾箱/永久删）、restore（垃圾箱->收件箱）、seen（标已读）。"""
+    """Bulk actions: delete (Trash/permanent), restore (Trash -> Inbox), seen (mark read)."""
     folder = valid_folder(folder)
     uids = _clean_uids(uids)
 
@@ -425,34 +425,34 @@ def bulk_action(addr, pw, folder, uids, action):
     return with_imap(addr, pw, _do)
 
 
-# 清理规则：key -> (标题, 说明, 文件夹, 搜索条件函数, 动作 trash=移入垃圾箱/permanent=永久删除)
+# Cleanup rules: key -> (title, description, folder, criteria fn, action trash/permanent)
 def cleanup_rules():
     return [
-        ('smart90', '✨ 一键清理（推荐）', '已读、且超过 90 天的邮件移入垃圾箱',
+        ('smart90', '✨ One-click cleanup (recommended)', 'Move read mail older than 90 days to Trash',
          'INBOX', lambda: ['SEEN', 'BEFORE', before_date(90)], 'trash'),
-        ('read30', '清理已读旧信 · 30 天前', '已读、且超过 30 天',
+        ('read30', 'Clean read mail · older than 30 days', 'Read mail older than 30 days',
          'INBOX', lambda: ['SEEN', 'BEFORE', before_date(30)], 'trash'),
-        ('read180', '清理已读旧信 · 180 天前', '已读、且超过 180 天',
+        ('read180', 'Clean read mail · older than 180 days', 'Read mail older than 180 days',
          'INBOX', lambda: ['SEEN', 'BEFORE', before_date(180)], 'trash'),
-        ('read365', '清理已读旧信 · 1 年前', '已读、且超过 1 年',
+        ('read365', 'Clean read mail · older than 1 year', 'Read mail older than 1 year',
          'INBOX', lambda: ['SEEN', 'BEFORE', before_date(365)], 'trash'),
-        ('old90', '清理全部旧信 · 90 天前', '不分已读未读，超过 90 天的全部移入垃圾箱（未读也会动，慎用）',
+        ('old90', 'Clean all old mail · older than 90 days', 'All mail older than 90 days, read or unread (unread mail is included; use with care)',
          'INBOX', lambda: ['BEFORE', before_date(90)], 'trash'),
-        ('seen_all', '清理全部已读', '收件箱里所有已读邮件移入垃圾箱（慎用）',
+        ('seen_all', 'Clean all read mail', 'Move all read mail in the inbox to Trash (use with care)',
          'INBOX', lambda: ['SEEN'], 'trash'),
-        ('large5m', '清理大邮件 · 超过 5MB', '带大附件的邮件最占地方',
+        ('large5m', 'Clean large mail · over 5 MB', 'Mail with large attachments takes the most space',
          'INBOX', lambda: ['LARGER', '5242880'], 'trash'),
-        ('inbox_all', '收件箱全部移入垃圾箱', '⚠️ 危险：收件箱一封不留（还在垃圾箱里，30 天内能捞回来）',
+        ('inbox_all', 'Move entire inbox to Trash', '⚠️ Warning: empties the inbox (mail remains in Trash and can be restored within 30 days)',
          'INBOX', lambda: ['ALL'], 'trash'),
-        ('empty_junk', '清空垃圾邮件', '垃圾邮件文件夹永久删除，不可恢复',
+        ('empty_junk', 'Empty Junk', 'Permanently deletes the Junk folder. This cannot be undone.',
          'Junk', lambda: ['ALL'], 'permanent'),
-        ('empty_trash', '🗑️ 清空垃圾箱', '垃圾箱永久删除，不可恢复',
+        ('empty_trash', '🗑️ Empty Trash', 'Permanently deletes Trash. This cannot be undone.',
          'Trash', lambda: ['ALL'], 'permanent'),
     ]
 
 
 def cleanup_stats(addr, pw):
-    """每条规则现在能清多少封、多大。返回 (rules_with_stats, folders)。"""
+    """How many messages/size each rule would clean now. Returns (rules_with_stats, folders)."""
     def _do(m):
         folders = list_folders(m)
         out = []
@@ -470,7 +470,7 @@ def cleanup_stats(addr, pw):
 
 
 def cleanup_run(addr, pw, rule_key):
-    """执行一条清理规则，返回实际处理的封数。规则在服务端白名单里，防注入。"""
+    """Run one cleanup rule; return messages processed. Rules are allowlisted server-side against injection."""
     rule = None
     for r in cleanup_rules():
         if r[0] == rule_key:
@@ -498,7 +498,7 @@ def send_mail(addr, pw, to, subject, body):
     msg = EmailMessage()
     msg['From'] = addr
     msg['To'] = to
-    msg['Subject'] = subject or '(无主题)'
+    msg['Subject'] = subject or '(No subject)'
     msg['Date'] = email.utils.formatdate()
     msg.set_content(body or '')
     ctx = tls_context(SMTP_HOST)
@@ -558,25 +558,25 @@ def page(title, body, addr=None):
     nav = ''
     if addr:
         nav = (f'<div class="topbar"><span style="font-size:13px;color:#737373">{esc(addr)}</span>'
-               f'<span><a class="ghostbtn" href="/cleanup">🧹清理</a> '
-               f'<a class="ghostbtn" href="/compose">写信</a> '
-               f'<a class="ghostbtn" href="/logout">退出</a></span></div>')
-    return ('<!doctype html><html lang="zh"><head><meta charset="utf-8">'
+               f'<span><a class="ghostbtn" href="/cleanup">🧹 Cleanup</a> '
+               f'<a class="ghostbtn" href="/compose">Compose</a> '
+               f'<a class="ghostbtn" href="/logout">Log out</a></span></div>')
+    return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{esc(title)} · MoriMail</title>{CSS}</head><body><div class="wrap">'
-            f'{nav}<h1><a href="/inbox">MoriMail 网页邮箱</a></h1>{body}</div></body></html>')
+            f'{nav}<h1><a href="/inbox">MoriMail Webmail</a></h1>{body}</div></body></html>')
 
 
 def login_page(err=''):
     e = f'<div class="err">{esc(err)}</div>' if err else ''
-    return ('<!doctype html><html lang="zh"><head><meta charset="utf-8">'
+    return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'<title>登录 · MoriMail</title>{CSS}</head><body><div class="wrap"><div class="loginbox">'
-            f'<div class="card"><h1>MoriMail 网页邮箱</h1>{e}'
+            f'<title>Sign in · MoriMail</title>{CSS}</head><body><div class="wrap"><div class="loginbox">'
+            f'<div class="card"><h1>MoriMail Webmail</h1>{e}'
             '<form method="post" action="/login">'
-            '<input name="email" placeholder="邮箱地址" autocomplete="username">'
-            '<input name="password" type="password" placeholder="密码" autocomplete="current-password">'
-            '<button style="width:100%">登录</button></form></div></div></div></body></html>')
+            '<input name="email" placeholder="Email address" autocomplete="username">'
+            '<input name="password" type="password" placeholder="Password" autocomplete="current-password">'
+            '<button style="width:100%">Sign in</button></form></div></div></div></body></html>')
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -652,8 +652,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             try:
                 msgs, unseen, total, folders = list_messages(addr, pw, folder)
             except Exception as e:
-                return self.send_html(page('收件箱',
-                    f'<div class="card"><div class="err">读取失败：{esc(str(e))}</div></div>', addr))
+                return self.send_html(page(folder_label(folder),
+                    f'<div class="card"><div class="err">Failed to load: {esc(str(e))}</div></div>', addr))
             tabs = ''.join(
                 f'<a class="{"on" if f == folder else ""}" href="/inbox?folder={urllib.parse.quote(f)}">'
                 f'{esc(folder_label(f))}</a>'
@@ -668,35 +668,35 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     f'<div class="f">{dot}{esc(m["from"])}</div>'
                     f'<div class="s">{esc(m["subject"])}</div>'
                     f'<div class="d">{esc(m["date"])}</div></a></div>')
-            badge = f'（{unseen} 封未读）' if unseen else ''
+            badge = f' ({unseen} unread)' if unseen else ''
             if folder == 'Trash':
-                bulk_btns = ('<button class="ghost" type="submit" name="action" value="restore">恢复选中</button>'
-                             '<button class="danger" type="submit" name="action" value="delete">永久删除</button>')
+                bulk_btns = ('<button class="ghost" type="submit" name="action" value="restore">Restore selected</button>'
+                             '<button class="danger" type="submit" name="action" value="delete">Delete permanently</button>')
             else:
-                bulk_btns = ('<button class="ghost" type="submit" name="action" value="seen">标为已读</button>'
-                             '<button type="submit" name="action" value="delete">删除选中</button>')
-            # 注意：选择逻辑的 <script> 必须放在列表之后（见 body 末尾），
-            # 否则脚本执行时勾选框还没解析出来，querySelectorAll 只会拿到空集。
+                bulk_btns = ('<button class="ghost" type="submit" name="action" value="seen">Mark as read</button>'
+                             '<button type="submit" name="action" value="delete">Delete selected</button>')
+            # Note: the selection <script> must come after the list (end of body),
+            # otherwise checkboxes are not parsed yet and querySelectorAll finds nothing.
             toolbar = (
                 '<div class="toolbar"><label style="font-size:13px">'
-                '<input type="checkbox" id="allchk" style="width:16px;height:16px;accent-color:#111111"> 全选本页</label>'
-                f'<span class="meta" id="selcnt">已选 0 封 · 共 {total} 封</span>{bulk_btns}</div>')
-            clean_tip = ('<div class="card" style="background:#eeeeee"><div style="font-size:15px">🧹 邮箱清理</div>'
-                         '<div class="meta">批量勾选删除、一键清理已读旧信、清空垃圾箱，都在这里~</div>'
-                         '<a class="btn" href="/cleanup" style="margin-top:8px">去清理</a></div>'
+                '<input type="checkbox" id="allchk" style="width:16px;height:16px;accent-color:#111111"> Select all on this page</label>'
+                f'<span class="meta" id="selcnt">0 selected · {total} total</span>{bulk_btns}</div>')
+            clean_tip = ('<div class="card" style="background:#eeeeee"><div style="font-size:15px">🧹 Mailbox cleanup</div>'
+                         '<div class="meta">Bulk delete, one-click cleanup of old read mail, and emptying Trash are all here.</div>'
+                         '<a class="btn" href="/cleanup" style="margin-top:8px">Open cleanup</a></div>'
                          ) if folder == 'INBOX' else ''
             body = (f'<div class="folders">{tabs}</div>'
                     f'<form method="post" action="/bulk" id="bulkform">{self.csrf_field(csrf)}'
                     f'<input type="hidden" name="folder" value="{esc(folder)}">'
                     f'<div class="card"><h1 style="font-size:16px">{esc(folder_label(folder))}{badge}</h1>'
-                    + (toolbar + ''.join(items) if items else '<div class="meta">空空如也~</div>')
+                    + (toolbar + ''.join(items) if items else '<div class="meta">Nothing here yet.</div>')
                     + '</div></form>' + clean_tip
                     + '<script>'
                       'var cbs=document.querySelectorAll(".chk"),'
                       'cnt=document.getElementById("selcnt"),'
                       'allchk=document.getElementById("allchk");'
                       'function upd(){var n=0;cbs.forEach(function(c){if(c.checked)n++});'
-                      f'cnt.textContent="已选 "+n+" 封 · 共 {total} 封";'
+                      f'cnt.textContent=n+" selected · {total} total";'
                       'if(allchk)allchk.checked=(cbs.length>0&&n===cbs.length)}'
                       'cbs.forEach(function(c){c.addEventListener("change",upd)});'
                       'if(allchk)allchk.addEventListener("change",function(e){'
@@ -705,9 +705,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                       'document.getElementById("bulkform").addEventListener("submit",function(e){'
                       'var a=(e.submitter&&e.submitter.value)||"";var n=0;'
                       'cbs.forEach(function(c){if(c.checked)n++});'
-                      'if(!n){e.preventDefault();alert("先勾选几封信嘛~");return}'
+                      'if(!n){e.preventDefault();alert("Select at least one message first.");return}'
                       'if(a==="delete"){var t=document.querySelector("input[name=folder]").value==="Trash"'
-                      '?"永久删掉选中的 "+n+" 封？删了就找不回来啦":"把选中的 "+n+" 封移入垃圾箱？";'
+                      '?"Permanently delete the selected "+n+(n===1?" message":" messages")+"? This cannot be undone.":"Move the selected "+n+(n===1?" message":" messages")+" to Trash?";'
                       'if(!confirm(t))e.preventDefault()}});'
                       '</script>')
             return self.send_html(page(folder_label(folder), body, addr))
@@ -717,34 +717,35 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.redirect('/')
             _, addr, pw, csrf = sess
             done = q.get('done', [''])[0]
-            okmsg = (f'<div class="card"><div class="okmsg">✓ 清理完成，这次处理了 {esc(done)} 封~</div></div>'
+            okmsg = (f'<div class="card"><div class="okmsg">✓ Cleanup complete. {esc(done)} {"message" if done == "1" else "messages"} processed.</div></div>'
                      if done.isdigit() and int(done) > 0 else '')
             try:
                 stats, folders = cleanup_stats(addr, pw)
             except Exception as e:
-                return self.send_html(page('清理',
-                    f'<div class="card"><div class="err">读取失败：{esc(str(e))}</div></div>', addr))
+                return self.send_html(page('Cleanup',
+                    f'<div class="card"><div class="err">Failed to load: {esc(str(e))}</div></div>', addr))
             rows = []
             for key, title, desc, folder, action, cnt, size in stats:
-                cnt_txt = f'{cnt} 封' + (f' · {fmt_size(size)}' if size else '')
+                noun = 'message' if cnt == 1 else 'messages'
+                cnt_txt = f'{cnt} {noun}' + (f' · {fmt_size(size)}' if size else '')
                 dis = ' disabled' if cnt == 0 else ''
-                verb = '永久删除' if action == 'permanent' else '移入垃圾箱'
+                verb = 'Permanently delete' if action == 'permanent' else 'Move to Trash'
                 rows.append(
                     f'<div class="rule"><div><div class="t">{esc(title)}</div>'
-                    f'<div class="desc">{esc(desc)}（{esc(folder_label(folder))}）</div></div>'
+                    f'<div class="desc">{esc(desc)} ({esc(folder_label(folder))})</div></div>'
                     f'<div style="text-align:right"><div class="cnt">{cnt_txt}</div>'
                     f'<form method="post" action="/cleanup/do" '
-                    f'onsubmit="return confirm(\'{verb}这 {cnt} 封？\')">'
+                    f'onsubmit="return confirm(\'{verb} {cnt} {noun}?\')">'
                     f'{self.csrf_field(csrf)}'
                     f'<input type="hidden" name="rule" value="{key}">'
-                    f'<button type="submit"{dis}>清理</button></form></div></div>')
-            body = (okmsg + '<div class="card"><h1 style="font-size:16px">🧹 清理邮件</h1>'
-                    '<div class="meta">删除默认是<b>移入垃圾箱</b>，删错了去垃圾箱里还能捞回来；'
-                    '只有「清空垃圾箱 / 垃圾邮件」是永久删除。每个按钮旁边都写着现在能清多少封，清之前会再问你一次~</div>'
+                    f'<button type="submit"{dis}>Clean up</button></form></div></div>')
+            body = (okmsg + '<div class="card"><h1 style="font-size:16px">🧹 Clean up mail</h1>'
+                    '<div class="meta">Deleting moves mail to <b>Trash</b> by default, so mistakes can be restored from Trash; '
+                    'only Empty Trash / Empty Junk deletes permanently. Each button shows how many messages it would clean now, and asks once more before cleaning.</div>'
                     + ''.join(rows) + '</div>'
-                    '<a class="ghostbtn" href="/inbox?folder=Trash">去垃圾箱看看</a> '
-                    '<a class="ghostbtn" href="/inbox">回收件箱</a>')
-            return self.send_html(page('清理邮件', body, addr))
+                    '<a class="ghostbtn" href="/inbox?folder=Trash">View Trash</a> '
+                    '<a class="ghostbtn" href="/inbox">Back to inbox</a>')
+            return self.send_html(page('Clean up mail', body, addr))
 
         if path == '/mail':
             if not sess:
@@ -757,29 +758,29 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except Exception:
                 m = None
             if not m:
-                return self.send_html(page('读信', '<div class="card"><div class="err">读不到这封信</div></div>', addr))
+                return self.send_html(page('Message', '<div class="card"><div class="err">Could not load this message</div></div>', addr))
             if folder == 'Trash':
                 actions = (
                     f'<form method="post" action="/bulk" style="display:inline">{self.csrf_field(csrf)}'
                     f'<input type="hidden" name="folder" value="Trash">'
                     f'<input type="hidden" name="uids" value="{uid}">'
-                    f'<button class="ghost" type="submit" name="action" value="restore">恢复到收件箱</button></form> '
+                    f'<button class="ghost" type="submit" name="action" value="restore">Restore to inbox</button></form> '
                     f'<form method="post" action="/delete" style="display:inline" '
-                    f'onsubmit="return confirm(\'永久删掉这封信？找不回来啦\')">{self.csrf_field(csrf)}'
+                    f'onsubmit="return confirm(\'Permanently delete this message? This cannot be undone.\')">{self.csrf_field(csrf)}'
                     f'<input type="hidden" name="uid" value="{uid}">'
                     f'<input type="hidden" name="folder" value="Trash">'
-                    f'<button class="ghost" type="submit">永久删除</button></form>')
+                    f'<button class="ghost" type="submit">Delete permanently</button></form>')
             else:
                 actions = (
-                    f'<a class="btn" href="/compose?reply={uid}&folder={urllib.parse.quote(folder)}">回复</a> '
+                    f'<a class="btn" href="/compose?reply={uid}&folder={urllib.parse.quote(folder)}">Reply</a> '
                     f'<form method="post" action="/delete" style="display:inline" '
-                    f'onsubmit="return confirm(\'把这封信移入垃圾箱？\')">{self.csrf_field(csrf)}'
+                    f'onsubmit="return confirm(\'Move this message to Trash?\')">{self.csrf_field(csrf)}'
                     f'<input type="hidden" name="uid" value="{uid}">'
                     f'<input type="hidden" name="folder" value="{esc(folder)}">'
-                    f'<button class="ghost" type="submit">删除</button></form>')
+                    f'<button class="ghost" type="submit">Delete</button></form>')
             body = (f'<div class="card"><div class="s" style="font-size:17px;font-weight:bold">{esc(m["subject"])}</div>'
-                    f'<div class="meta">发件人：{esc(m["from"])}<br>收件人：{esc(m["to"])}<br>时间：{esc(m["date"])}</div>'
-                    f'<pre class="body">{esc(m["body"]) or "(空内容)"}</pre>'
+                    f'<div class="meta">From: {esc(m["from"])}<br>To: {esc(m["to"])}<br>Date: {esc(m["date"])}</div>'
+                    f'<pre class="body">{esc(m["body"]) or "(Empty message)"}</pre>'
                     f'{actions}</div>')
             return self.send_html(page(m['subject'], body, addr))
 
@@ -797,23 +798,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         subject = m['subject']
                         if not subject.lower().startswith('re:'):
                             subject = 'Re: ' + subject
-                        qbody = '\n\n--- 原文 ---\n' + m['body']
+                        qbody = '\n\n--- Original message ---\n' + m['body']
                 except Exception:
                     pass
-            body = (f'<div class="card"><h1 style="font-size:16px">写信</h1>'
+            body = (f'<div class="card"><h1 style="font-size:16px">Compose</h1>'
                     f'<form method="post" action="/send">{self.csrf_field(csrf)}'
-                    f'<input name="to" placeholder="收件人" value="{esc(to)}">'
-                    f'<input name="subject" placeholder="主题" value="{esc(subject)}">'
-                    f'<textarea name="body" placeholder="写点什么…">{esc(qbody)}</textarea>'
-                    '<button type="submit">发送</button></form></div>')
-            return self.send_html(page('写信', body, addr))
+                    f'<input name="to" placeholder="To" value="{esc(to)}">'
+                    f'<input name="subject" placeholder="Subject" value="{esc(subject)}">'
+                    f'<textarea name="body" placeholder="Write something…">{esc(qbody)}</textarea>'
+                    '<button type="submit">Send</button></form></div>')
+            return self.send_html(page('Compose', body, addr))
 
         if path == '/logout':
             if sess:
                 sessions.pop(sess[0], None)
             return self.redirect('/', 'sid=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax' + ('; Secure' if COOKIE_SECURE else ''))
 
-        return self.send_html(page('404', '<div class="card">没有这个页面~</div>',
+        return self.send_html(page('404', '<div class="card">Page not found.</div>',
                                    sess[1] if sess else None), 404)
 
     def do_POST(self):
@@ -823,13 +824,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path == '/login':
             f = self.read_form()
             addr = f.get('email', '').strip()
-            pw = f.get('password', '').strip()  # 手机键盘常多加空格，忽略首尾空白
+            pw = f.get('password', '').strip()  # Phone keyboards often add spaces; ignore surrounding whitespace
             try:
                 m = imap_conn(addr, pw)
                 m.logout()
             except Exception:
                 time.sleep(1)
-                return self.send_html(login_page('邮箱或密码不对，再试试~'))
+                return self.send_html(login_page('Incorrect email or password. Please try again.'))
             sid = secrets.token_urlsafe(32)
             sessions[sid] = (addr, pw, time.time() + SESSION_TTL, secrets.token_urlsafe(24))
             secure = '; Secure' if COOKIE_SECURE else ''
@@ -849,17 +850,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
             subject = f.get('subject', '').strip()
             body = f.get('body', '')
             if not EMAIL_RE.match(to):
-                err = '<div class="card"><div class="err">收件人地址格式不对</div>'
-                err += '<a class="ghostbtn" href="/compose">返回</a></div>'
-                return self.send_html(page('写信', err, addr))
+                err = '<div class="card"><div class="err">Invalid recipient address</div>'
+                err += '<a class="ghostbtn" href="/compose">Back</a></div>'
+                return self.send_html(page('Compose', err, addr))
             try:
                 send_mail(addr, pw, to, subject, body)
-                ok = ('<div class="card"><div class="okmsg">✓ 发送成功！</div>'
-                      '<a class="btn" href="/inbox">回收件箱</a></div>')
+                ok = ('<div class="card"><div class="okmsg">✓ Message sent.</div>'
+                      '<a class="btn" href="/inbox">Back to inbox</a></div>')
             except Exception as e:
-                ok = (f'<div class="card"><div class="err">发送失败：{esc(str(e))}</div>'
-                      '<a class="ghostbtn" href="/compose">返回</a></div>')
-            return self.send_html(page('发送', ok, addr))
+                ok = (f'<div class="card"><div class="err">Send failed: {esc(str(e))}</div>'
+                      '<a class="ghostbtn" href="/compose">Back</a></div>')
+            return self.send_html(page('Send', ok, addr))
 
         if path == '/delete':
             f = self.read_form()
@@ -879,7 +880,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             folder = valid_folder((f.get('folder') or ['INBOX'])[0])
             action = (f.get('action') or [''])[0]
             uids = f.get('uids') or []
-            # 兼容：勾选框 name=uids；单封恢复时也用 uids
+            # Compat: checkboxes use name=uids; single-message restore uses uids too
             try:
                 bulk_action(addr, pw, folder, uids, action)
             except Exception:

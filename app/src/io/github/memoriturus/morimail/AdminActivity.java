@@ -7,7 +7,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.TextView;
 
-/** 管理后台（mailadmin）内嵌页：建账号、改密码、加别名都在这儿办。 */
+/** Embedded admin panel (mailadmin): accounts, passwords, and aliases. */
 public class AdminActivity extends Activity {
     private WebView web;
 
@@ -22,7 +22,7 @@ public class AdminActivity extends Activity {
         web.setWebViewClient(new WebViewClient());
         String adminUrl = ServerConfig.adminUrl(this);
         if (adminUrl == null || !adminUrl.startsWith("https://")) {
-            TextView tip = Ui.label(this, "还没设置后台地址，去设置里填一下吧（要 https 开头的）。", 15, Ui.MUTED, false);
+            TextView tip = Ui.label(this, "No admin URL set yet. Add one in Settings (must start with https://).", 15, Ui.MUTED, false);
             tip.setPadding(Ui.dp(this, 22), Ui.dp(this, 22), Ui.dp(this, 22), Ui.dp(this, 22));
             setContentView(tip);
             return;

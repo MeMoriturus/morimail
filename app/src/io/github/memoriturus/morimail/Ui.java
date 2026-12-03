@@ -65,7 +65,7 @@ public class Ui {
         String initial = "?";
         if (from != null && from.trim().length() > 0) {
             String t = from.trim();
-            // 有名字就取名字首字，否则取邮箱首字母
+            // Use the first letter of the name, or of the email address
             initial = t.substring(0, 1).toUpperCase();
         }
         int idx = Math.floorMod(from == null ? 0 : from.hashCode(), AVATAR_COLORS.length);
@@ -83,7 +83,7 @@ public class Ui {
         return t;
     }
 
-    /** 复用列表行时只刷新头像文字与底色，不用重造整个头像 View。 */
+    /** When reusing a list row, refresh only the avatar letter and color. */
     public static void bindAvatar(TextView t, String from) {
         String initial = "?";
         if (from != null && from.trim().length() > 0) {

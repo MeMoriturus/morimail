@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.BG);
 
-        // ---------- 顶栏 ----------
+        // ---------- Top bar ----------
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
         titles.addView(acct);
         bar.addView(titles, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        Button searchBtn = topButton("搜索");
+        Button searchBtn = topButton("Search");
         searchBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 searchBar.setVisibility(searchBar.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
@@ -102,26 +102,26 @@ public class MainActivity extends Activity {
         bar.addView(menuBtn);
         root.addView(bar);
 
-        // ---------- 文件夹行 ----------
+        // ---------- Folder row ----------
         LinearLayout folderRow = new LinearLayout(this);
         folderRow.setOrientation(LinearLayout.HORIZONTAL);
         folderRow.setGravity(Gravity.CENTER_VERTICAL);
         folderRow.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 2));
-        folderBtn = Ui.softButton(this, "📥 收件箱 ▾");
+        folderBtn = Ui.softButton(this, "📥 Inbox ▾");
         folderBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { showFolders(); }
         });
         folderRow.addView(folderBtn, new LinearLayout.LayoutParams(0, -2, 1f));
         root.addView(folderRow);
 
-        // ---------- 搜索栏 ----------
+        // ---------- Search bar ----------
         searchBar = new LinearLayout(this);
         searchBar.setOrientation(LinearLayout.HORIZONTAL);
         searchBar.setGravity(Gravity.CENTER_VERTICAL);
         searchBar.setPadding(Ui.dp(this, 12), Ui.dp(this, 4), Ui.dp(this, 12), Ui.dp(this, 4));
         searchBar.setVisibility(View.GONE);
         searchField = new EditText(this);
-        searchField.setHint("搜主题、发件人或正文…");
+        searchField.setHint("Search subject, sender, or body…");
         searchField.setSingleLine(true);
         searchField.setTextSize(16);
         searchField.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -132,14 +132,14 @@ public class MainActivity extends Activity {
             }
         });
         searchBar.addView(searchField, new LinearLayout.LayoutParams(0, -2, 1f));
-        Button goBtn = Ui.softButton(this, "搜索");
+        Button goBtn = Ui.softButton(this, "Search");
         goBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { doSearch(); }
         });
         searchBar.addView(goBtn);
         root.addView(searchBar);
 
-        // ---------- 多选操作栏 ----------
+        // ---------- Selection bar ----------
         selectBar = new LinearLayout(this);
         selectBar.setOrientation(LinearLayout.HORIZONTAL);
         selectBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -147,19 +147,19 @@ public class MainActivity extends Activity {
         selectBar.setVisibility(View.GONE);
         selectInfo = Ui.label(this, "", 15, Ui.ACCENT_DARK, true);
         selectBar.addView(selectInfo, new LinearLayout.LayoutParams(0, -2, 1f));
-        Button seenBtn = Ui.softButton(this, "标已读");
+        Button seenBtn = Ui.softButton(this, "Mark read");
         seenBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { batchSeen(true); }
         });
         selectBar.addView(seenBtn);
-        Button delBtn = Ui.softButton(this, "删除");
+        Button delBtn = Ui.softButton(this, "Delete");
         LinearLayout.LayoutParams dP = new LinearLayout.LayoutParams(-2, -2);
         dP.leftMargin = Ui.dp(this, 8);
         selectBar.addView(delBtn, dP);
         delBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { batchDelete(); }
         });
-        Button cancelBtn = Ui.softButton(this, "取消");
+        Button cancelBtn = Ui.softButton(this, "Cancel");
         LinearLayout.LayoutParams cP = new LinearLayout.LayoutParams(-2, -2);
         cP.leftMargin = Ui.dp(this, 8);
         selectBar.addView(cancelBtn, cP);
@@ -168,7 +168,7 @@ public class MainActivity extends Activity {
         });
         root.addView(selectBar);
 
-        status = Ui.label(this, "正在打开信箱…", 13, Ui.MUTED, false);
+        status = Ui.label(this, "Opening mailbox…", 13, Ui.MUTED, false);
         status.setGravity(Gravity.CENTER);
         status.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 2));
         root.addView(status);
@@ -200,7 +200,7 @@ public class MainActivity extends Activity {
 
         frame.addView(root);
 
-        // ---------- 写信悬浮按钮 ----------
+        // ---------- Compose button ----------
         Button fab = Ui.fab(this, "✉");
         FrameLayout.LayoutParams fP = new FrameLayout.LayoutParams(Ui.dp(this, 60), Ui.dp(this, 60));
         fP.gravity = Gravity.BOTTOM | Gravity.RIGHT;
@@ -254,7 +254,7 @@ public class MainActivity extends Activity {
     }
 
     private void showMenu() {
-        final String[] items = {"📁 切换文件夹", "👤 账号管理", "🛠 管理后台", "⚙ 设置", "⟳ 刷新"};
+        final String[] items = {"📁 Switch folder", "👤 Accounts", "🛠 Admin panel", "⚙ Settings", "⟳ Refresh"};
         new AlertDialog.Builder(this).setTitle("MoriMail")
                 .setItems(items, new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int which) {
@@ -271,8 +271,8 @@ public class MainActivity extends Activity {
         final List<String> emails = SecureStore.listEmails(this);
         List<String> labels = new ArrayList<String>();
         for (String e : emails) labels.add((e.equals(email) ? "● " : "○ ") + e);
-        labels.add("＋ 添加新账号");
-        new AlertDialog.Builder(this).setTitle("账号管理")
+        labels.add("+ Add account");
+        new AlertDialog.Builder(this).setTitle("Accounts")
                 .setItems(labels.toArray(new String[0]), new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int which) {
                         if (which == emails.size()) {
@@ -283,7 +283,7 @@ public class MainActivity extends Activity {
                         }
                     }
                 })
-                .setNegativeButton("移除当前账号", new DialogInterface.OnClickListener() {
+                .setNegativeButton("Remove current account", new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) {
                         SecureStore.removeAccount(MainActivity.this, email);
                         if (!SecureStore.hasAccount(MainActivity.this)) {
@@ -298,14 +298,14 @@ public class MainActivity extends Activity {
     }
 
     private void showFolders() {
-        if (folders.isEmpty()) { loadFolders(); Toast.makeText(this, "文件夹还在路上，再点一下", Toast.LENGTH_SHORT).show(); return; }
+        if (folders.isEmpty()) { loadFolders(); Toast.makeText(this, "Folders are still loading. Try again in a moment.", Toast.LENGTH_SHORT).show(); return; }
         final String[] names = new String[folders.size()];
         for (int i = 0; i < folders.size(); i++) {
             MailClient.FolderInfo fi = folders.get(i);
-            names[i] = fi.display + (fi.unread > 0 ? "  (" + fi.unread + " 封未读)" : "");
+            names[i] = fi.display + (fi.unread > 0 ? "  (" + fi.unread + " unread)" : "");
         }
         new AlertDialog.Builder(this)
-                .setTitle("我的文件夹")
+                .setTitle("Folders")
                 .setItems(names, new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int which) {
                         currentFolder = folders.get(which).name;
@@ -328,7 +328,7 @@ public class MainActivity extends Activity {
         searching = true;
         searchQuery = q;
         clearSelection();
-        status.setText("正在搜「" + q + "」…");
+        status.setText("Searching for \"" + q + "\"…");
         Bg.run(new Bg.Work<List<MailClient.MsgSummary>>() {
             public List<MailClient.MsgSummary> run() throws Exception {
                 return MailClient.search(email, pw, currentFolder, q, 60);
@@ -337,10 +337,10 @@ public class MainActivity extends Activity {
             public void ok(List<MailClient.MsgSummary> list) {
                 messages = list;
                 adapter.notifyDataSetChanged();
-                status.setText(list.isEmpty() ? "没搜到呢 🌿" : "搜到 " + list.size() + " 封（点刷新回到全部）");
+                status.setText(list.isEmpty() ? "No results" : "Found " + list.size() + (list.size() == 1 ? " message" : " messages") + " (refresh for all)");
             }
             public void fail(Exception e) {
-                status.setText("搜索失败：" + LoginActivity.friendly(e));
+                status.setText("Search failed: " + LoginActivity.friendly(e));
             }
         });
     }
@@ -358,7 +358,7 @@ public class MainActivity extends Activity {
 
     private void loadMessages() {
         if (adapter == null) return;
-        status.setText("正在打开信箱…");
+        status.setText("Opening mailbox…");
         final String folder = currentFolder;
         Bg.run(new Bg.Work<List<MailClient.MsgSummary>>() {
             public List<MailClient.MsgSummary> run() throws Exception {
@@ -369,11 +369,11 @@ public class MainActivity extends Activity {
                 if (!folder.equals(currentFolder) || searching) return;
                 messages = list;
                 adapter.notifyDataSetChanged();
-                status.setText(list.isEmpty() ? "这里空空的 🌿" : "共 " + list.size() + " 封 · " + email);
+                status.setText(list.isEmpty() ? "Nothing here yet" : list.size() + (list.size() == 1 ? " message · " : " messages · ") + email);
             }
             public void fail(Exception e) {
                 if (!folder.equals(currentFolder) || searching) return;
-                status.setText("打开失败：" + LoginActivity.friendly(e));
+                status.setText("Could not open mailbox: " + LoginActivity.friendly(e));
             }
         });
     }
@@ -387,7 +387,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ---------- 多选 ----------
+    // ---------- Selection ----------
     private void toggleSelect(long uid) {
         if (selected.contains(uid)) selected.remove(uid); else selected.add(uid);
         updateSelectBar();
@@ -405,7 +405,7 @@ public class MainActivity extends Activity {
             selectBar.setVisibility(View.GONE);
         } else {
             selectBar.setVisibility(View.VISIBLE);
-            selectInfo.setText("已选 " + selected.size() + " 封");
+            selectInfo.setText(selected.size() + " selected");
         }
     }
 
@@ -420,10 +420,10 @@ public class MainActivity extends Activity {
             public void ok(Object o) {
                 clearSelection();
                 loadMessages();
-                Toast.makeText(MainActivity.this, "好啦", Toast.LENGTH_SHORT).show();
+                Toast.makeText(MainActivity.this, "Done", Toast.LENGTH_SHORT).show();
             }
             public void fail(Exception e) {
-                Toast.makeText(MainActivity.this, "没成功：" + LoginActivity.friendly(e), Toast.LENGTH_LONG).show();
+                Toast.makeText(MainActivity.this, "Failed: " + LoginActivity.friendly(e), Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -431,8 +431,8 @@ public class MainActivity extends Activity {
     private void batchDelete() {
         final List<Long> uids = new ArrayList<Long>(selected);
         new AlertDialog.Builder(this)
-                .setMessage("把选中的 " + uids.size() + " 封删掉？")
-                .setPositiveButton("删除", new DialogInterface.OnClickListener() {
+                .setMessage("Delete the selected " + uids.size() + (uids.size() == 1 ? " message?" : " messages?"))
+                .setPositiveButton("Delete", new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) {
                         Bg.run(new Bg.Work<Boolean>() {
                             public Boolean run() throws Exception {
@@ -442,15 +442,15 @@ public class MainActivity extends Activity {
                             public void ok(Boolean permanent) {
                                 clearSelection();
                                 loadMessages();
-                                Toast.makeText(MainActivity.this, permanent ? "彻底删掉啦" : "已移到垃圾箱", Toast.LENGTH_SHORT).show();
+                                Toast.makeText(MainActivity.this, permanent ? "Deleted permanently" : "Moved to Trash", Toast.LENGTH_SHORT).show();
                             }
                             public void fail(Exception e) {
-                                Toast.makeText(MainActivity.this, "删除失败：" + LoginActivity.friendly(e), Toast.LENGTH_LONG).show();
+                                Toast.makeText(MainActivity.this, "Delete failed: " + LoginActivity.friendly(e), Toast.LENGTH_LONG).show();
                             }
                         });
                     }
                 })
-                .setNegativeButton("再想想", null).show();
+                .setNegativeButton("Cancel", null).show();
     }
 
     private void toggleStar(final MailClient.MsgSummary ms) {
@@ -466,7 +466,7 @@ public class MainActivity extends Activity {
                 adapter.notifyDataSetChanged();
             }
             public void fail(Exception e) {
-                Toast.makeText(MainActivity.this, "星标没成功：" + LoginActivity.friendly(e), Toast.LENGTH_SHORT).show();
+                Toast.makeText(MainActivity.this, "Star failed: " + LoginActivity.friendly(e), Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -480,9 +480,9 @@ public class MainActivity extends Activity {
                 && now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR);
         if (sameDay) return new SimpleDateFormat("HH:mm", Locale.getDefault()).format(d);
         if (now.get(Calendar.YEAR) == then.get(Calendar.YEAR)) {
-            return new SimpleDateFormat("M月d日", Locale.getDefault()).format(d);
+            return new SimpleDateFormat("MMM d", Locale.getDefault()).format(d);
         }
-        return new SimpleDateFormat("yyyy/M/d", Locale.getDefault()).format(d);
+        return new SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(d);
     }
 
     class MsgAdapter extends BaseAdapter {
@@ -490,7 +490,7 @@ public class MainActivity extends Activity {
         public Object getItem(int pos) { return messages.get(pos); }
         public long getItemId(int pos) { return messages.get(pos).uid; }
 
-        /** 列表行复用：只在 convertView 为空时造一次行，之后只刷新文字与状态。 */
+        /** List-row reuse: build the row once, then refresh text and state only. */
         class RowHolder {
             LinearLayout row;
             TextView avatar;

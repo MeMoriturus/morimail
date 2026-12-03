@@ -20,14 +20,14 @@ public class TestMail {
         System.out.println("FOLDERS: " + sb.toString().trim());
         System.out.println("PASS folders");
 
-        // 带附件发送给自己
+        // Send to self with an attachment
         List<MailClient.AttachData> atts = new ArrayList<MailClient.AttachData>();
         MailClient.AttachData a = new MailClient.AttachData();
-        a.name = "hello-附件.txt";
+        a.name = "hello-attachment.txt";
         a.mime = "text/plain";
         a.data = ("attachment-body-" + stamp).getBytes(Charset.forName("UTF-8"));
         atts.add(a);
-        MailClient.send(email, pw, email, "", subject, "hello morimail\n这是端到端测试正文 " + stamp, atts);
+        MailClient.send(email, pw, email, "", subject, "hello morimail\nEnd-to-end test body " + stamp, atts);
         System.out.println("PASS send-with-attachment");
 
         long uid = -1;
@@ -41,7 +41,7 @@ public class TestMail {
         }
         if (uid < 0) throw new Exception("test mail did not arrive in INBOX");
         System.out.println("PASS receive uid=" + uid);
-        if (foundMs.snippet == null || !foundMs.snippet.contains("端到端")) throw new Exception("snippet missing: " + foundMs.snippet);
+        if (foundMs.snippet == null || !foundMs.snippet.contains("End-to-end")) throw new Exception("snippet missing: " + foundMs.snippet);
         System.out.println("PASS snippet");
         if (!foundMs.hasAttach) throw new Exception("hasAttach flag false");
         System.out.println("PASS hasAttach-flag");
@@ -56,28 +56,28 @@ public class TestMail {
         if (!got.contains(stamp)) throw new Exception("attachment content mismatch: " + got);
         System.out.println("PASS attachment-download (" + d.attachments.get(0).name + ")");
 
-        // 星标开关
+        // Star toggle
         MailClient.setFlag(email, pw, "INBOX", uid, "star", true);
         MailClient.MsgDetail d2 = MailClient.getMessage(email, pw, "INBOX", uid);
         if (!d2.starred) throw new Exception("star not set");
         MailClient.setFlag(email, pw, "INBOX", uid, "star", false);
         System.out.println("PASS star-toggle");
 
-        // 搜索
+        // Search
         List<MailClient.MsgSummary> hits = MailClient.search(email, pw, "INBOX", stamp, 10);
         boolean hitOk = false;
         for (MailClient.MsgSummary ms : hits) if (ms.uid == uid) hitOk = true;
         if (!hitOk) throw new Exception("search did not find test mail");
         System.out.println("PASS search");
 
-        // 已发送副本
+        // Sent copy
         List<MailClient.MsgSummary> sent = MailClient.listMessages(email, pw, "Sent", 10);
         boolean inSent = false;
         for (MailClient.MsgSummary ms : sent) if (subject.equals(ms.subject)) inSent = true;
         System.out.println(inSent ? "PASS sent-copy" : "WARN no sent copy");
 
-        // 草稿
-        MailClient.saveDraft(email, pw, email, "draft-" + stamp, "草稿正文");
+        // Draft
+        MailClient.saveDraft(email, pw, email, "draft-" + stamp, "Draft body");
         List<MailClient.MsgSummary> drafts = MailClient.listMessages(email, pw, "Drafts", 10);
         boolean inDrafts = false;
         long draftUid = -1;
@@ -86,14 +86,14 @@ public class TestMail {
         System.out.println("PASS draft");
         MailClient.deleteMessage(email, pw, "Drafts", draftUid);
 
-        // 收件箱状态（提醒用）
+        // Inbox status (for notifications)
         int[] st = MailClient.inboxStatus(email, pw);
         System.out.println("PASS inboxStatus total=" + st[0] + " unread=" + st[1]);
         long latest = MailClient.inboxLatestUid(email, pw);
         if (latest != uid) throw new Exception("latestUid " + latest + " != " + uid);
         System.out.println("PASS latestUid");
 
-        // 删除流程
+        // Delete flow
         MailClient.deleteMessage(email, pw, "INBOX", uid);
         List<MailClient.MsgSummary> trash = MailClient.listMessages(email, pw, "Trash", 10);
         boolean inTrash = false;

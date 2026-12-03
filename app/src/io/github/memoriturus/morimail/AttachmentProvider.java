@@ -12,7 +12,7 @@ import android.webkit.MimeTypeMap;
 import java.io.File;
 import java.io.FileNotFoundException;
 
-/** 把下载到缓存里的附件递给别的 App 打开（代替 FileProvider 的小自研版）。 */
+/** Serves cached attachments to other apps (a small FileProvider replacement). */
 public class AttachmentProvider extends ContentProvider {
     public static final String AUTHORITY = "io.github.memoriturus.morimail.files";
 
@@ -25,7 +25,7 @@ public class AttachmentProvider extends ContentProvider {
             throw new IllegalArgumentException("bad authority");
         }
         String name = Uri.decode(uri.getLastPathSegment());
-        // 只允许缓存附件目录里的文件，名字不许带路径
+        // Only files in the attachment cache; the name must not carry a path
         name = new File(name).getName();
         return new File(new File(getContext().getCacheDir(), "attachments"), name);
     }

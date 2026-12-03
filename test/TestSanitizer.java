@@ -5,7 +5,7 @@ import org.jsoup.nodes.Attribute;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 
-/** 桌面单测：HTML 清洗的绕过尝试必须全部被挡，正常排版必须保留。 */
+/** Desktop test: HTML sanitizer bypass attempts must all be blocked; normal layout must survive. */
 public class TestSanitizer {
     static void check(boolean cond, String name) {
         if (!cond) throw new RuntimeException("FAIL: " + name);
@@ -21,7 +21,7 @@ public class TestSanitizer {
         check(out == null || !out.toLowerCase().contains(needle.toLowerCase()), name);
     }
 
-    /** 结构断言：清洗结果重新解析后，不能有危险元素/事件属性/危险协议。 */
+    /** Structural assertion: re-parsed output must contain no dangerous elements, event attributes, or schemes. */
     static void structurallySafe(String html, String name) {
         String out = clean(html);
         Document d = Jsoup.parse(out == null ? "" : out);

@@ -33,7 +33,7 @@ public class LoginActivity extends Activity {
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
-        sub = Ui.label(this, ServerConfig.host(this) + " · 你的小邮局", 14, Ui.MUTED, false);
+        sub = Ui.label(this, ServerConfig.host(this) + " · your mail server", 14, Ui.MUTED, false);
         sub.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams subP = new LinearLayout.LayoutParams(-1, -2);
         subP.topMargin = Ui.dp(this, 8);
@@ -41,14 +41,14 @@ public class LoginActivity extends Activity {
         root.addView(sub, subP);
 
         emailField = new EditText(this);
-        emailField.setHint("邮箱地址，如 you@example.com");
+        emailField.setHint("Email address, e.g. you@example.com");
         emailField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         emailField.setSingleLine(true);
         emailField.setTextSize(17);
         root.addView(emailField, new LinearLayout.LayoutParams(-1, -2));
 
         pwField = new EditText(this);
-        pwField.setHint("邮箱密码");
+        pwField.setHint("Email password");
         pwField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         pwField.setSingleLine(true);
         pwField.setTextSize(17);
@@ -56,7 +56,7 @@ public class LoginActivity extends Activity {
         pwP.topMargin = Ui.dp(this, 14);
         root.addView(pwField, pwP);
 
-        loginBtn = Ui.accentButton(this, "登 录");
+        loginBtn = Ui.accentButton(this, "Log in");
         LinearLayout.LayoutParams btnP = new LinearLayout.LayoutParams(-1, -2);
         btnP.topMargin = Ui.dp(this, 28);
         root.addView(loginBtn, btnP);
@@ -67,13 +67,13 @@ public class LoginActivity extends Activity {
         stP.topMargin = Ui.dp(this, 18);
         root.addView(status, stP);
 
-        TextView note = Ui.label(this, "密码只加密锁在这台手机里，不会上传到任何地方。", 12, Ui.MUTED, false);
+        TextView note = Ui.label(this, "Your password is encrypted on this device only and is never uploaded.", 12, Ui.MUTED, false);
         note.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams nP = new LinearLayout.LayoutParams(-1, -2);
         nP.topMargin = Ui.dp(this, 30);
         root.addView(note, nP);
 
-        Button srvBtn = Ui.softButton(this, "服务器设置");
+        Button srvBtn = Ui.softButton(this, "Server settings");
         LinearLayout.LayoutParams srvP = new LinearLayout.LayoutParams(-1, -2);
         srvP.topMargin = Ui.dp(this, 16);
         root.addView(srvBtn, srvP);
@@ -94,18 +94,18 @@ public class LoginActivity extends Activity {
     protected void onResume() {
         super.onResume();
         ServerConfig.init(this);
-        if (sub != null) sub.setText(ServerConfig.host(this) + " · 你的小邮局");
+        if (sub != null) sub.setText(ServerConfig.host(this) + " · your mail server");
     }
 
     private void doLogin() {
         final String email = emailField.getText().toString().trim();
         final String pw = pwField.getText().toString();
         if (email.length() == 0 || pw.length() == 0) {
-            Toast.makeText(this, "邮箱和密码都要填呀", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Enter your email and password", Toast.LENGTH_SHORT).show();
             return;
         }
         loginBtn.setEnabled(false);
-        status.setText("正在敲邮局的门…");
+        status.setText("Connecting…");
         Bg.run(new Bg.Work<Object>() {
             public Object run() throws Exception {
                 MailClient.testConnection(email, pw);
@@ -124,7 +124,7 @@ public class LoginActivity extends Activity {
             }
             public void fail(Exception e) {
                 loginBtn.setEnabled(true);
-                status.setText("没登进去：" + friendly(e));
+                status.setText("Login failed: " + friendly(e));
             }
         });
     }
@@ -132,10 +132,10 @@ public class LoginActivity extends Activity {
     static String friendly(Exception e) {
         String m = e.getMessage() == null ? e.toString() : e.getMessage();
         if (m.contains("AuthenticationFailed") || m.contains("AUTHENTICATIONFAILED") || m.contains("Login failed")) {
-            return "邮箱或密码不对，再检查一下下";
+            return "Email or password is incorrect. Please check and try again.";
         }
-        if (m.contains("UnknownHost") || m.contains("Unable to resolve")) return "找不到邮局，看看网络";
-        if (m.contains("ConnectException") || m.contains("SocketTimeout") || m.contains("timed out")) return "连不上邮局，网络好像不太稳";
+        if (m.contains("UnknownHost") || m.contains("Unable to resolve")) return "Server not found. Check your network.";
+        if (m.contains("ConnectException") || m.contains("SocketTimeout") || m.contains("timed out")) return "Could not connect. Check your network.";
         return m;
     }
 }

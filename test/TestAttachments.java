@@ -14,7 +14,7 @@ import javax.mail.internet.MimeMessage;
 import javax.mail.internet.MimeMultipart;
 import javax.mail.util.ByteArrayDataSource;
 
-/** 桌面单测：附件序号只数附件，collect 与 find 必须对齐（含嵌套与转发信）。 */
+/** Desktop test: attachment indexes count attachments only; collect and find must align (nested and forwarded mail). */
 public class TestAttachments {
     static void check(boolean cond, String name) {
         if (!cond) throw new RuntimeException("FAIL: " + name);
@@ -43,9 +43,9 @@ public class TestAttachments {
         Session s = Session.getInstance(new Properties());
 
         MimeBodyPart plain = new MimeBodyPart();
-        plain.setText("正文", "UTF-8");
+        plain.setText("Body", "UTF-8");
         MimeBodyPart html = new MimeBodyPart();
-        html.setContent("<p>正文</p>", "text/html; charset=UTF-8");
+        html.setContent("<p>Body</p>", "text/html; charset=UTF-8");
         MimeMultipart alt = new MimeMultipart("alternative");
         alt.addBodyPart(plain);
         alt.addBodyPart(html);
@@ -66,7 +66,7 @@ public class TestAttachments {
         fwdMsg.setSubject("forwarded");
         MimeMultipart fwdMp = new MimeMultipart("mixed");
         MimeBodyPart fwdText = new MimeBodyPart();
-        fwdText.setText("转发正文", "UTF-8");
+        fwdText.setText("Forwarded body", "UTF-8");
         fwdMp.addBodyPart(fwdText);
         fwdMp.addBodyPart(attach("inner.txt", "INNER-content"));
         fwdMsg.setContent(fwdMp);

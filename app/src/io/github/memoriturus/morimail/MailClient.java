@@ -46,13 +46,13 @@ import org.jsoup.nodes.Element;
 import org.jsoup.safety.Cleaner;
 import org.jsoup.safety.Safelist;
 
-/** 纯 JavaMail 逻辑层（不依赖 Android，桌面可直接测试）。 */
+/** Pure JavaMail logic layer (no Android dependency; desktop-testable). */
 public class MailClient {
     private static volatile String cfgHost = System.getProperty("morimail.host", "mail.example.com");
     private static volatile int cfgImapPort = Integer.getInteger("morimail.imapPort", 993);
     private static volatile int cfgSmtpPort = Integer.getInteger("morimail.smtpPort", 587);
 
-    /** 服务器设置（界面层启动时喂进来；桌面测试仍可用 -Dmorimail.host 等属性）。 */
+    /** Server settings (fed by the UI at startup; desktop tests may use -Dmorimail.host etc.). */
     public static void setServer(String host, int imapPort, int smtpPort) {
         if (host != null && host.trim().length() > 0) cfgHost = host.trim();
         if (imapPort > 0 && imapPort < 65536) cfgImapPort = imapPort;
@@ -87,7 +87,7 @@ public class MailClient {
         public String to;
         public Date date;
         public String body;
-        /** 清洗并内嵌图片后的 HTML 正文（没有 HTML 正文时为 null）。 */
+        /** Sanitized HTML body with inline images embedded (null when there is no HTML body). */
         public String html;
         public boolean starred;
         public List<AttachmentInfo> attachments = new ArrayList<AttachmentInfo>();
@@ -108,12 +108,12 @@ public class MailClient {
 
     public static String displayFolder(String name) {
         if (name == null) return "";
-        if (name.equalsIgnoreCase("INBOX")) return "收件箱";
-        if (name.equalsIgnoreCase("Sent") || name.equalsIgnoreCase("Sent Messages")) return "已发送";
-        if (name.equalsIgnoreCase("Trash") || name.equalsIgnoreCase("Deleted Messages")) return "垃圾箱";
-        if (name.equalsIgnoreCase("Drafts")) return "草稿箱";
-        if (name.equalsIgnoreCase("Junk") || name.equalsIgnoreCase("Spam")) return "垃圾邮件";
-        if (name.equalsIgnoreCase("Archive")) return "归档";
+        if (name.equalsIgnoreCase("INBOX")) return "Inbox";
+        if (name.equalsIgnoreCase("Sent") || name.equalsIgnoreCase("Sent Messages")) return "Sent";
+        if (name.equalsIgnoreCase("Trash") || name.equalsIgnoreCase("Deleted Messages")) return "Trash";
+        if (name.equalsIgnoreCase("Drafts")) return "Drafts";
+        if (name.equalsIgnoreCase("Junk") || name.equalsIgnoreCase("Spam")) return "Junk";
+        if (name.equalsIgnoreCase("Archive")) return "Archive";
         return name;
     }
 
@@ -176,7 +176,7 @@ public class MailClient {
         MsgSummary ms = new MsgSummary();
         ms.uid = uf.getUID(m);
         String subj = m.getSubject();
-        ms.subject = (subj == null || subj.trim().length() == 0) ? "(无主题)" : subj;
+        ms.subject = (subj == null || subj.trim().length() == 0) ? "(No subject)" : subj;
         ms.from = formatAddresses(m.getFrom());
         ms.date = m.getSentDate() != null ? m.getSentDate() : m.getReceivedDate();
         ms.seen = m.isSet(Flags.Flag.SEEN);
@@ -258,11 +258,11 @@ public class MailClient {
             Folder f = st.getFolder(folderName);
             f.open(Folder.READ_WRITE);
             Message m = ((UIDFolder) f).getMessageByUID(uid);
-            if (m == null) throw new Exception("这封信找不到了");
+            if (m == null) throw new Exception("Message not found");
             MsgDetail d = new MsgDetail();
             d.uid = uid;
             String subj = m.getSubject();
-            d.subject = (subj == null || subj.trim().length() == 0) ? "(无主题)" : subj;
+            d.subject = (subj == null || subj.trim().length() == 0) ? "(No subject)" : subj;
             d.from = formatAddresses(m.getFrom());
             d.to = formatAddresses(m.getRecipients(Message.RecipientType.TO));
             d.date = m.getSentDate() != null ? m.getSentDate() : m.getReceivedDate();
@@ -285,12 +285,12 @@ public class MailClient {
         } finally { st.close(); }
     }
 
-    /** 一封信里拆出来的正文零件：纯文字、HTML 原文、按 Content-ID 存的内嵌图片。 */
-    /** 内嵌图上限：单张 1MB、整封合计 4MB，超了就占位不加载，防大邮件爆内存。 */
+    /** Body parts split from a message: plain text, raw HTML, inline images by Content-ID. */
+    /** Inline-image caps: 1 MB each, 4 MB total; oversized images become placeholders to avoid OOM on large mail. */
     public static final int MAX_INLINE_PER_IMAGE = 1024 * 1024;
     public static final int MAX_INLINE_TOTAL = 4 * 1024 * 1024;
     public static final int MAX_INLINE_IMAGES = 20;
-    /** 附件下载上限：按解码后字节数算，超了就停，防超大附件塞满缓存。 */
+    /** Attachment download cap by decoded bytes; stops oversized attachments filling the cache. */
     public static final long MAX_DOWNLOAD_BYTES = 25L * 1024 * 1024;
 
     public static class HtmlParts {
@@ -374,7 +374,7 @@ public class MailClient {
         } finally { in.close(); }
     }
 
-    /** 把 HTML 里的 cid:内嵌图片 换成 data URI，再做安全清洗，得到能直接喂给 WebView 的 HTML。 */
+    /** Replace cid: inline images with data URIs, then sanitize for direct WebView use. */
     public static String buildDisplayHtml(HtmlParts hp) {
         if (hp == null || hp.html == null) return null;
         String html = hp.html;
@@ -391,7 +391,7 @@ public class MailClient {
         return sanitizeHtml(html);
     }
 
-    /** 不区分大小写地替换 cid:xxx（$、\ 不会搞坏替换结果）。 */
+    /** Replace cid:xxx case-insensitively ($ and \ cannot corrupt the replacement). */
     private static String replaceCid(String html, String cid, String replacement) {
         return java.util.regex.Pattern.compile("cid:" + java.util.regex.Pattern.quote(cid),
                 java.util.regex.Pattern.CASE_INSENSITIVE)
@@ -399,10 +399,10 @@ public class MailClient {
     }
 
     /**
-     * 邮件 HTML 安全清洗：用 jsoup 的解析器 + 白名单（Cleaner/Safelist），
-     * 不再靠正则猜。只留排版需要的标签/属性，脚本、框架、表单、事件属性、
-     * 危险伪协议一律去掉；内联 style 只留安全的排版属性。
-     * WebView 那边还关着 JavaScript、默认拦远程图，这是第二层。
+     * Mail HTML sanitization with jsoup parsing + an allowlist (Cleaner/Safelist),
+     * not regex guessing. Keep only layout tags/attributes; drop scripts, frames, forms,
+     * event attributes, and dangerous schemes; keep only safe layout properties in inline style.
+     * The WebView also disables JavaScript and blocks remote images by default as a second layer.
      */
     private static final Safelist MAIL_SAFELIST = buildMailSafelist();
 
@@ -410,7 +410,7 @@ public class MailClient {
         Safelist sl = new Safelist(Safelist.relaxed()) {
             @Override
             public boolean isSafeAttribute(String tagName, Element el, Attribute attr) {
-                // data: 只允许光栅图片的 base64，svg/html 一律不放
+                // data: allows only raster-image base64; svg/html are rejected
                 if ("img".equals(tagName) && "src".equals(attr.getKey())) {
                     String v = attr.getValue() == null ? "" : attr.getValue().trim();
                     if (v.regionMatches(true, 0, "data:", 0, 5)) {
@@ -462,7 +462,7 @@ public class MailClient {
             "display", "vertical-align", "white-space", "table-layout",
             "list-style", "list-style-type", "float", "clear", "overflow"));
 
-    /** 内联 style 只留排版属性，带 url()/expression()/转义的一律扔掉那一条。 */
+    /** Keep only layout properties in inline style; drop declarations with url()/expression()/escapes. */
     private static String filterStyle(String style) {
         StringBuilder sb = new StringBuilder();
         for (String decl : style.split(";")) {
@@ -495,7 +495,7 @@ public class MailClient {
         return clean.body().html();
     }
 
-    /** 是不是附件叶子：有文件名、标了 attachment、或是转发的整封信。collect 与 find 共用这一条规则，序号只数附件。 */
+    /** Whether a part is an attachment leaf: named, marked attachment, or a forwarded message. collect and find share this rule; indexes count attachments only. */
     static boolean isAttachmentPart(Part part) throws Exception {
         if (part.isMimeType("message/rfc822")) return true;
         String disp = part.getDisposition();
@@ -512,14 +512,14 @@ public class MailClient {
         String fn = part.getFileName();
         AttachmentInfo ai = new AttachmentInfo();
         ai.index = counter[0]++;
-        ai.name = fn == null ? "附件" : MimeUtility.decodeText(fn);
+        ai.name = fn == null ? "Attachment" : MimeUtility.decodeText(fn);
         ai.size = part.getSize();
         String ct = part.getContentType();
         ai.contentType = ct == null ? "application/octet-stream" : ct.split(";")[0].trim();
         out.add(ai);
     }
 
-    /** 按 collectAttachments 的同一顺序找到第 index 个附件并写出。 */
+    /** Find the index-th attachment in collectAttachments order and write it out. */
     public static void downloadAttachment(String email, String pw, String folderName, long uid,
                                           final int targetIndex, OutputStream out) throws Exception {
         Store st = connect(email, pw);
@@ -527,10 +527,10 @@ public class MailClient {
             Folder f = st.getFolder(folderName);
             f.open(Folder.READ_ONLY);
             Message m = ((UIDFolder) f).getMessageByUID(uid);
-            if (m == null) throw new Exception("这封信找不到了");
+            if (m == null) throw new Exception("Message not found");
             try {
                 Part found = findPart(m, targetIndex, new int[]{0});
-                if (found == null) throw new Exception("附件找不到了");
+                if (found == null) throw new Exception("Attachment not found");
                 InputStream in = found.getInputStream();
                 try {
                     byte[] buf = new byte[8192];
@@ -539,7 +539,7 @@ public class MailClient {
                     while ((n = in.read(buf)) > 0) {
                         total += n;
                         if (total > MAX_DOWNLOAD_BYTES) {
-                            throw new Exception("附件太大了（超过 25MB），先不取啦");
+                            throw new Exception("Attachment too large (over 25 MB)");
                         }
                         out.write(buf, 0, n);
                     }
@@ -572,7 +572,7 @@ public class MailClient {
             Folder f = st.getFolder(folderName);
             f.open(Folder.READ_WRITE);
             Message m = ((UIDFolder) f).getMessageByUID(uid);
-            if (m == null) throw new Exception("这封信找不到了");
+            if (m == null) throw new Exception("Message not found");
             m.setFlag(flag, value);
             f.close(false);
         } finally { st.close(); }
@@ -592,7 +592,7 @@ public class MailClient {
         } finally { st.close(); }
     }
 
-    /** 删除：普通文件夹移到 Trash；已在 Trash 里则永久删除。返回 true=永久删除。 */
+    /** Delete: move to Trash normally; permanently delete when already in Trash. Returns true if permanent. */
     public static boolean deleteMessage(String email, String pw, String folderName, long uid) throws Exception {
         List<Long> one = new ArrayList<Long>();
         one.add(uid);
@@ -611,16 +611,16 @@ public class MailClient {
                 Message m = uf.getMessageByUID(uid);
                 if (m != null) msgs.add(m);
             }
-            if (msgs.isEmpty()) throw new Exception("没找到要删的信");
+            if (msgs.isEmpty()) throw new Exception("No messages to delete");
             if (!permanent) {
                 Folder trash = st.getFolder("Trash");
                 if (!trash.exists()) trash.create(Folder.HOLDS_MESSAGES);
-                if (!trash.exists()) throw new Exception("垃圾箱不存在，这次先不删了");
+                if (!trash.exists()) throw new Exception("Trash folder not found. Nothing deleted.");
                 f.copyMessages(msgs.toArray(new Message[0]), trash);
             }
             for (Message m : msgs) m.setFlag(Flags.Flag.DELETED, true);
-            // 只 expunge 我们删的这几封，别误伤文件夹里其他已标记删除的信。
-            // 选择性 expunge 失败时绝不退回 close(true) 全量清除：撤回这几封的删除标记并报错。
+            // Expunge only the messages we deleted, never other flagged mail in the folder.
+            // If selective expunge fails, never fall back to close(true): unflag these messages and report the error.
             try {
                 ((com.sun.mail.imap.IMAPFolder) f).expunge(msgs.toArray(new Message[0]));
                 f.close(false);
@@ -629,7 +629,7 @@ public class MailClient {
                     for (Message m : msgs) m.setFlag(Flags.Flag.DELETED, false);
                 } catch (Exception ignored) { }
                 f.close(false);
-                throw new Exception("删除没完成，再试一次");
+                throw new Exception("Delete did not complete. Please try again.");
             }
             return permanent;
         } finally { st.close(); }
@@ -668,7 +668,7 @@ public class MailClient {
         }
         msg.setSentDate(new Date());
         Transport.send(msg);
-        // 顺手存一份到已发送（失败不影响发信结果）
+        // Also save a copy to Sent (failure does not affect sending)
         try {
             appendToFolder(email, pw, "Sent", msg, false);
         } catch (Exception ignored) { }
@@ -687,7 +687,7 @@ public class MailClient {
         appendToFolder(email, pw, "Drafts", msg, true);
     }
 
-    /** 把信存进某个文件夹。失败就抛出去——存草稿失败必须让界面知道，不能假装成功。 */
+    /** Append a message to a folder. Failures propagate: draft failures must reach the UI, never fake success. */
     private static void appendToFolder(String email, String pw, String folderName, MimeMessage msg, boolean draft) throws Exception {
         Store st = connect(email, pw);
         try {
@@ -702,7 +702,7 @@ public class MailClient {
         } finally { st.close(); }
     }
 
-    /** 返回 {总数, 未读数}，给新信提醒用。 */
+    /** Returns {total, unread} for new-mail notifications. */
     public static int[] inboxStatus(String email, String pw) throws Exception {
         Store st = connect(email, pw);
         try {
@@ -713,7 +713,7 @@ public class MailClient {
         } finally { st.close(); }
     }
 
-    /** 收件箱里最大的 UID（新信判断用它，比总数稳：删信不会把它顶回去）。没有信返回 0。 */
+    /** Largest inbox UID (more stable than total for new-mail checks: deletions never move it back). 0 when empty. */
     public static long inboxLatestUid(String email, String pw) throws Exception {
         Store st = connect(email, pw);
         try {
@@ -768,7 +768,7 @@ public class MailClient {
             }
             return html == null ? "" : html;
         }
-        if (part.getContent() instanceof InputStream) return "(附件内容)";
+        if (part.getContent() instanceof InputStream) return "(Attachment content)";
         Object c = part.getContent();
         return c == null ? "" : c.toString();
     }

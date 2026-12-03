@@ -14,7 +14,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 
-/** 新信提醒：用 JobScheduler 每 15 分钟看一眼收件箱（听小重力的建议，省电又不怕 Doze）。 */
+/** New-mail notifications: JobScheduler checks the inbox every 15 minutes (battery-friendly and Doze-safe). */
 public class NotifyScheduler {
     public static final String CHANNEL = "newmail";
     private static final int JOB_ID = 4242;
@@ -30,7 +30,7 @@ public class NotifyScheduler {
         if (Build.VERSION.SDK_INT >= 33
                 && c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            return; // 没拿到通知权限先不排队，等授权后 MainActivity 会再叫一次
+            return; // No notification permission yet; MainActivity reschedules after the user grants it
         }
         JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         if (js == null) return;
@@ -47,7 +47,7 @@ public class NotifyScheduler {
         if (js != null) js.cancel(JOB_ID);
     }
 
-    /** 查一次收件箱，有新信就发通知。返回是否有新信。 */
+    /** Check the inbox once and notify on new mail. Returns whether new mail was found. */
     public static boolean checkAndNotify(Context context) {
         try {
             ServerConfig.init(context);
@@ -71,9 +71,9 @@ public class NotifyScheduler {
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL, "新信提醒",
+            NotificationChannel ch = new NotificationChannel(CHANNEL, "New mail",
                     NotificationManager.IMPORTANCE_DEFAULT);
-            ch.setDescription("有新邮件时轻轻提醒一声");
+            ch.setDescription("Alerts when new mail arrives");
             nm.createNotificationChannel(ch);
         }
         Intent open = new Intent(context, MainActivity.class);
@@ -84,8 +84,8 @@ public class NotifyScheduler {
                 ? new Notification.Builder(context, CHANNEL)
                 : new Notification.Builder(context);
         b.setSmallIcon(android.R.drawable.ic_dialog_email)
-                .setContentTitle("🌸 MoriMail")
-                .setContentText("收件箱里有 " + unread + " 封未读信，来看看呀")
+                .setContentTitle("MoriMail")
+                .setContentText("You have " + unread + (unread == 1 ? " unread message" : " unread messages") + " in your inbox")
                 .setContentIntent(pi)
                 .setAutoCancel(true);
         nm.notify(1001, b.build());
