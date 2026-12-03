@@ -45,4 +45,4 @@ Run it behind an HTTPS reverse proxy; it binds `127.0.0.1:8788` by
 default. Configuration via environment: `WEBMAIL_BIND`,
 `WEBMAIL_PORT`, `WEBMAIL_IMAP_HOST`, `WEBMAIL_IMAP_PORT`,
 `WEBMAIL_SMTP_HOST`, `WEBMAIL_SMTP_PORT`, `WEBMAIL_COOKIE_SECURE=1`,
-`WEBMAIL_TLS_VERIFY=1`.
+`WEBMAIL_TLS_VERIFY=0` (loopback-only relaxation; verification is on by default).

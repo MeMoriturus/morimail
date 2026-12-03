@@ -152,7 +152,7 @@ if [ "$1" = "--release" ]; then
     echo "Keep it out of git; losing it means you cannot ship upgrades."
     exit 1
   fi
-  "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$KEYSTORE_PASS" --key-pass "pass:$KEYSTORE_PASS" \
+  "$BT/apksigner" sign --ks "$KS" --ks-pass env:KEYSTORE_PASS --key-pass env:KEYSTORE_PASS \
       --out "dist/morimail-v$VERSION.apk" $OUT/app-aligned.apk
   "$BT/apksigner" verify --print-certs "dist/morimail-v$VERSION.apk" | head -3
   ls -lh "dist/morimail-v$VERSION.apk"

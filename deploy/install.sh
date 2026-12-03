@@ -100,6 +100,21 @@ ADMIN_HOST="admin.$MORIMAIL_DOMAIN"
 WEBMAIL_HOST="webmail.$MORIMAIL_DOMAIN"
 prompt MORIMAIL_EMAIL "First mailbox" "hello@$MORIMAIL_DOMAIN"
 prompt MORIMAIL_VPS_IP "This server's public IPv4" "$(curl -4 -s --max-time 5 https://api.ipify.org || true)"
+# Strict input validation: these values are interpolated into generated
+# configuration, so accept only a plain domain, mailbox and IPv4.
+if ! printf '%s' "$MORIMAIL_DOMAIN" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$'; then
+  echo "Invalid domain: $MORIMAIL_DOMAIN"; exit 1
+fi
+if ! printf '%s' "$MORIMAIL_EMAIL" | grep -Eq '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; then
+  echo "Invalid mailbox address: $MORIMAIL_EMAIL"; exit 1
+fi
+case "$MORIMAIL_EMAIL" in
+  *@$MORIMAIL_DOMAIN) ;;
+  *) echo "Mailbox must be at @$MORIMAIL_DOMAIN"; exit 1 ;;
+esac
+if ! printf '%s' "$MORIMAIL_VPS_IP" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$'; then
+  echo "Invalid IPv4 address: $MORIMAIL_VPS_IP"; exit 1
+fi
 if [ -z "${MORIMAIL_MAILBOX_PASSWORD:-}" ]; then
   MORIMAIL_MAILBOX_PASSWORD="$(openssl rand -base64 18 | tr -d '/+=' | head -c 20)"
   GENERATED_MAILBOX_PW=1
@@ -120,6 +135,13 @@ elif [ "$PORT25" = "blocked" ]; then
     prompt RELAY_USER "Relay username" ""
     prompt RELAY_PASSWORD "Relay password / SMTP key" ""
   fi
+fi
+
+if [ -n "$RELAY_HOST" ]; then
+  if ! printf '%s' "$RELAY_HOST" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$'; then
+    echo "Invalid relay host: $RELAY_HOST"; exit 1
+  fi
+  case "$RELAY_PORT" in *[!0-9]*|'') echo "Invalid relay port: $RELAY_PORT"; exit 1 ;; esac
 fi
 
 # admin panel password: generate once, never overwrite
@@ -349,7 +371,7 @@ if [ "$DRY_RUN" != "1" ]; then
     if docker exec mailserver setup email list >/dev/null 2>&1; then break; fi
     sleep 2
   done
-  if ! docker exec mailserver setup email list 2>/dev/null | grep -q "$MORIMAIL_EMAIL"; then
+  if ! docker exec mailserver setup email list 2>/dev/null | grep -oE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' | grep -Fxq "$MORIMAIL_EMAIL"; then
     docker exec mailserver setup email add "$MORIMAIL_EMAIL" "$MORIMAIL_MAILBOX_PASSWORD"
     ACCOUNT_CREATED=1
   fi

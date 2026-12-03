@@ -126,7 +126,7 @@ public class SettingsActivity extends Activity {
             }
         });
 
-        TextView about = Ui.label(this, "MoriMail v2.5 · io.github.memoriturus.morimail\nServer: " + ServerConfig.host(this) + " (IMAP " + ServerConfig.imapPort(this) + " / SMTP " + ServerConfig.smtpPort(this) + ")\nPassword is encrypted on this device only.", 13, Ui.MUTED, false);
+        TextView about = Ui.label(this, "MoriMail v2.5.1 · io.github.memoriturus.morimail\nServer: " + ServerConfig.host(this) + " (IMAP " + ServerConfig.imapPort(this) + " / SMTP " + ServerConfig.smtpPort(this) + ")\nPassword is encrypted on this device only.", 13, Ui.MUTED, false);
         LinearLayout.LayoutParams aP = new LinearLayout.LayoutParams(-1, -2);
         aP.topMargin = Ui.dp(this, 30);
         root.addView(about, aP);

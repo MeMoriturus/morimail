@@ -34,6 +34,10 @@ HOST_RE = re.compile(
     r'^(?=.{1,253}$)([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$')
 
 sessions = {}
+# Failed-login throttling: per source IP, 5 failures per 10 minutes
+LOGIN_FAILS = {}
+LOGIN_FAIL_LIMIT = 5
+LOGIN_FAIL_WINDOW = 600
 EMAIL_RE = re.compile(r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')
 FIND_EMAIL_RE = re.compile(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
 
@@ -199,6 +203,7 @@ background:#111111;color:#fff} .err{color:#111111;font-weight:600;font-size:13px
 <h1>Mail admin</h1><p class="sub">Lightweight mail admin</p>
 <!--msg-->
 <form method="post" action="/login">
+<input type="hidden" name="csrf" value="<!--csrf-->">
 <input type="password" name="password" placeholder="Admin password" autocomplete="current-password">
 <button type="submit">Log in</button></form></div></body></html>"""
 
@@ -346,6 +351,37 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return False
         return secrets.compare_digest(self.headers.get('X-CSRF', ''), sessions[t][1])
 
+    def login_page(self, msg_html='', code=200):
+        tok = secrets.token_urlsafe(24)
+        cookie = 'lcsrf=%s; HttpOnly; SameSite=Lax' % tok
+        if os.environ.get('MAILADMIN_COOKIE_SECURE') == '1':
+            cookie += '; Secure'
+        cookie += '; Path=/'
+        body = LOGIN_HTML.replace('<!--csrf-->', tok).replace('<!--msg-->', msg_html)
+        self.send_html(body, code=code, cookie=cookie)
+
+    def login_csrf_ok(self, form):
+        want = ''
+        for part in self.headers.get('Cookie', '').split(';'):
+            k, _, v = part.strip().partition('=')
+            if k == 'lcsrf':
+                want = v
+        return bool(want) and secrets.compare_digest(form.get('csrf', ''), want)
+
+    def login_throttled(self):
+        ip = self.client_address[0]
+        now = time.time()
+        fails = [x for x in LOGIN_FAILS.get(ip, []) if now - x < LOGIN_FAIL_WINDOW]
+        LOGIN_FAILS[ip] = fails
+        return len(fails) >= LOGIN_FAIL_LIMIT
+
+    def login_failed(self):
+        ip = self.client_address[0]
+        LOGIN_FAILS.setdefault(ip, []).append(time.time())
+
+    def login_succeeded(self):
+        LOGIN_FAILS.pop(self.client_address[0], None)
+
     def send_html(self, body, code=200, cookie=None):
         data = body.encode('utf-8')
         self.send_response(code)
@@ -383,7 +419,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             return
         if not self.authed():
-            self.send_html(LOGIN_HTML)
+            self.login_page()
             return
         if path == '/api/state':
             self.send_json(api_state())
@@ -411,18 +447,35 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):  # noqa: C901
         path = urllib.parse.urlparse(self.path).path
+        try:
+            body_len = int(self.headers.get('Content-Length', 0) or 0)
+        except ValueError:
+            body_len = -1
+        if body_len < 0 or body_len > 65536:
+            if path == '/login':
+                self.login_page('<p class="err">Request too large.</p>', code=413)
+            else:
+                self.send_json({'ok': False, 'error': 'Request too large.'}, 413)
+            return
         if path == '/login':
             f = self.read_form()
+            if not self.login_csrf_ok(f):
+                self.login_page('<p class="err">Request check failed. Reload the page and try again.</p>', code=403)
+                return
+            if self.login_throttled():
+                time.sleep(5)
+                self.login_page('<p class="err">Too many failed attempts. Wait a few minutes and try again.</p>', code=429)
+                return
             if f.get('password') == ADMIN_PW:
+                self.login_succeeded()
                 tok = secrets.token_urlsafe(24)
                 sessions[tok] = (time.time() + SESSION_TTL, secrets.token_urlsafe(24))
                 self.send_html(
                     '<meta http-equiv="refresh" content="0;url=/" />',
                     cookie=('sess=%s; HttpOnly; SameSite=Lax' % tok) + ('; Secure' if os.environ.get('MAILADMIN_COOKIE_SECURE') == '1' else '') + '; Path=/')
             else:
-                self.send_html(LOGIN_HTML.replace(
-                    '<!--msg-->',
-                    '<p class="err">Incorrect password. Please try again.</p>'), code=401)
+                self.login_failed()
+                self.login_page('<p class="err">Incorrect password. Please try again.</p>', code=401)
             return
         if not self.authed():
             self.send_json({'ok': False, 'error': 'unauthorized'}, 401)
