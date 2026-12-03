@@ -247,7 +247,7 @@ public class ComposeActivity extends Activity {
         final String subject = subjectField.getText().toString();
         final String body = bodyField.getText().toString();
         if (to.length() == 0 || !to.contains("@")) {
-            Toast.makeText(this, "Recipient email looks incorrect", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Recipient email address looks invalid", Toast.LENGTH_SHORT).show();
             return;
         }
         final List<MailClient.AttachData> atts = new ArrayList<MailClient.AttachData>(attachments);

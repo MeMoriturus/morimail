@@ -629,7 +629,7 @@ public class MailClient {
                     for (Message m : msgs) m.setFlag(Flags.Flag.DELETED, false);
                 } catch (Exception ignored) { }
                 f.close(false);
-                throw new Exception("Delete did not complete. Please try again.");
+                throw new Exception("Deletion did not complete. Please try again.");
             }
             return permanent;
         } finally { st.close(); }

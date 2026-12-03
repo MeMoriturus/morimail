@@ -147,7 +147,7 @@ public class MainActivity extends Activity {
         selectBar.setVisibility(View.GONE);
         selectInfo = Ui.label(this, "", 15, Ui.ACCENT_DARK, true);
         selectBar.addView(selectInfo, new LinearLayout.LayoutParams(0, -2, 1f));
-        Button seenBtn = Ui.softButton(this, "Mark read");
+        Button seenBtn = Ui.softButton(this, "Mark as read");
         seenBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { batchSeen(true); }
         });
@@ -431,7 +431,7 @@ public class MainActivity extends Activity {
     private void batchDelete() {
         final List<Long> uids = new ArrayList<Long>(selected);
         new AlertDialog.Builder(this)
-                .setMessage("Delete the selected " + uids.size() + (uids.size() == 1 ? " message?" : " messages?"))
+                .setMessage("Delete " + uids.size() + (uids.size() == 1 ? " selected message?" : " selected messages?"))
                 .setPositiveButton("Delete", new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) {
                         Bg.run(new Bg.Work<Boolean>() {

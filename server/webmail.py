@@ -571,12 +571,12 @@ def login_page(err=''):
     e = f'<div class="err">{esc(err)}</div>' if err else ''
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'<title>Sign in · MoriMail</title>{CSS}</head><body><div class="wrap"><div class="loginbox">'
+            f'<title>Log in · MoriMail</title>{CSS}</head><body><div class="wrap"><div class="loginbox">'
             f'<div class="card"><h1>MoriMail Webmail</h1>{e}'
             '<form method="post" action="/login">'
             '<input name="email" placeholder="Email address" autocomplete="username">'
             '<input name="password" type="password" placeholder="Password" autocomplete="current-password">'
-            '<button style="width:100%">Sign in</button></form></div></div></div></body></html>')
+            '<button style="width:100%">Log in</button></form></div></div></div></body></html>')
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -707,7 +707,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                       'cbs.forEach(function(c){if(c.checked)n++});'
                       'if(!n){e.preventDefault();alert("Select at least one message first.");return}'
                       'if(a==="delete"){var t=document.querySelector("input[name=folder]").value==="Trash"'
-                      '?"Permanently delete the selected "+n+(n===1?" message":" messages")+"? This cannot be undone.":"Move the selected "+n+(n===1?" message":" messages")+" to Trash?";'
+                      '?"Permanently delete "+n+(n===1?" selected message":" selected messages")+"? This cannot be undone.":"Move "+n+(n===1?" selected message":" selected messages")+" to Trash?";'
                       'if(!confirm(t))e.preventDefault()}});'
                       '</script>')
             return self.send_html(page(folder_label(folder), body, addr))

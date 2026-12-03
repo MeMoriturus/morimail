@@ -46,7 +46,7 @@ public class ServerConfig {
         if (smtpPort < 1 || smtpPort > 65535) return "SMTP port must be 1-65535";
         String a = adminUrl == null ? "" : adminUrl.trim();
         if (a.length() > 0 && !a.startsWith("https://")) {
-            return "Admin URL must start with https://, or leave it blank";
+            return "Admin URL must start with https:// (or be left blank)";
         }
         prefs(c).edit()
                 .putString("host", h)

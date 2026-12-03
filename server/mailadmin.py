@@ -200,7 +200,7 @@ background:#111111;color:#fff} .err{color:#111111;font-weight:600;font-size:13px
 <!--msg-->
 <form method="post" action="/login">
 <input type="password" name="password" placeholder="Admin password" autocomplete="current-password">
-<button type="submit">Sign in</button></form></div></body></html>"""
+<button type="submit">Log in</button></form></div></body></html>"""
 
 DASH_HTML = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="csrf" content="<!--csrf-->">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -241,8 +241,8 @@ a.logout{font-size:13px;color:#737373} .ok{color:#111111;font-size:13px} .err{co
 <div class="row"><button onclick="saveRelay()">Save and apply</button>
 <button class="ghost" onclick="delRelay()">Disable relay</button></div>
 <div id="relay-msg"></div>
-<p class="status">If outbound port 25 is blocked, sending needs a relay. Saving rebuilds the mail container and takes about a minute; receiving pauses briefly. The key stays on your own server.</p></div>
-<div class="card"><h2>Mail logs</h2><pre id="logs">Select View logs to load…</pre></div>
+<p class="status">If outbound port 25 is blocked, you need a relay to send mail. Saving rebuilds the mail container and takes about a minute; incoming mail pauses briefly. Your relay credentials stay on your own server.</p></div>
+<div class="card"><h2>Mail logs</h2><pre id="logs">Select "View logs" to load…</pre></div>
 </div><script>
 async function jget(u){const r=await fetch(u);return r.json()}
 async function jpost(u,d){const r=await fetch(u,{method:'POST',
@@ -309,7 +309,7 @@ async function saveRelay(){
  const port=document.getElementById('relay-port').value.trim()||'587';
  const user=document.getElementById('relay-user').value.trim();
  const password=document.getElementById('relay-pass').value;
- document.getElementById('relay-msg').innerHTML='<span class="status">Applying, about a minute…</span>';
+ document.getElementById('relay-msg').innerHTML='<span class="status">Applying (about a minute)…</span>';
  const r=await jpost('/api/relay',{host,port,user,password});
  msg('relay-msg',r); loadRelay();
 }
